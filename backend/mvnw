@@ -1,0 +1,29 @@
+#!/bin/sh
+set -eu
+
+WRAPPER_DIR="$(CDPATH= cd -- "$(dirname "$0")/.mvn/wrapper" && pwd)"
+PROPERTIES_FILE="$WRAPPER_DIR/maven-wrapper.properties"
+
+DIST_URL="$(grep '^distributionUrl=' "$PROPERTIES_FILE" | cut -d'=' -f2-)"
+DIST_BASE="$(grep '^distributionBase=' "$PROPERTIES_FILE" | cut -d'=' -f2-)"
+
+if [ -z "$DIST_URL" ]; then
+  echo "distributionUrl was not found in $PROPERTIES_FILE" >&2
+  exit 1
+fi
+
+DIST_DIR="$(CDPATH= cd -- "$(dirname "$0")" && pwd)/$DIST_BASE"
+ZIP_FILE="$DIST_DIR/$(basename "$DIST_URL")"
+EXTRACT_DIR="$DIST_DIR/apache-maven-3.9.9"
+MVN_BIN="$EXTRACT_DIR/bin/mvn"
+
+mkdir -p "$DIST_DIR"
+
+if [ ! -x "$MVN_BIN" ]; then
+  echo "Downloading Maven distribution..."
+  curl -fsSL "$DIST_URL" -o "$ZIP_FILE"
+  rm -rf "$EXTRACT_DIR"
+  unzip -q -o "$ZIP_FILE" -d "$DIST_DIR"
+fi
+
+exec "$MVN_BIN" "$@"

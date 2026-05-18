@@ -1,0 +1,27 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:lawyerlink;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+  h2:
+    console:
+      enabled: true
+
+server:
+  port: 8080
+
+app:
+  jwt:
+    secret: change-me-before-production-change-me-before-production
+    expiration-ms: 86400000
+
+logging:
+  level:
+    root: INFO
+    org.springframework.web.socket.config.WebSocketMessageBrokerStats: WARN
+    org.springframework.messaging.simp.broker.SimpleBrokerMessageHandler: WARN

@@ -1,0 +1,121 @@
+# =========================================================================
+# LAWYER-LINK COMPREHENSIVE GITIGNORE
+# =========================================================================
+
+# -------------------------------------------------------------------------
+# 1. FRONTEND (Vite / React / TypeScript / PNPM)
+# -------------------------------------------------------------------------
+frontend/node_modules/
+frontend/dist/
+frontend/dist-ssr/
+frontend/*.local
+
+# Logs
+frontend/npm-debug.log*
+frontend/yarn-debug.log*
+frontend/yarn-error.log*
+frontend/pnpm-debug.log*
+
+# Editor directories and files
+frontend/.vscode/*
+!frontend/.vscode/extensions.json
+frontend/.svelte-kit/
+frontend/.next/
+frontend/.nuxt/
+frontend/.vuepress/dist/
+frontend/.serverless/
+frontend/.fusebox/
+frontend/.dynamodb/
+
+# TypeScript
+frontend/*.tsbuildinfo
+
+# -------------------------------------------------------------------------
+# 2. BACKEND (Java / Spring Boot / Maven)
+# -------------------------------------------------------------------------
+# Maven target directory
+backend/target/
+backend/bin/
+
+# Maven Wrapper binaries
+backend/.mvn/wrapper/dist/
+backend/.mvn/wrapper/maven-wrapper.jar
+
+# Compiled class files
+backend/**/*.class
+
+# Package Files
+backend/**/*.jar
+backend/**/*.war
+backend/**/*.nar
+backend/**/*.ear
+backend/**/*.zip
+backend/**/*.tar.gz
+backend/**/*.rar
+
+# Crash logs
+backend/hs_err_pid*
+
+# -------------------------------------------------------------------------
+# 3. ENVIRONMENT & SECRETS (Never commit credentials!)
+# -------------------------------------------------------------------------
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+*.env
+*.env.*
+*.key
+*.pem
+backend/src/main/resources/application-local.properties
+backend/src/main/resources/application-dev.properties
+
+# -------------------------------------------------------------------------
+# 4. IDE / EDITORS & OS-SPECIFIC FILES
+# -------------------------------------------------------------------------
+# IntelliJ IDEA
+.idea/
+*.iws
+*.iml
+*.ipr
+out/
+
+# Eclipse
+.metadata/
+.classpath
+.project
+.settings/
+*.launch
+
+# NetBeans
+**/nbproject/private/
+**/nbbuild/
+**/dist/
+**/nbproject/harness/
+**/nbproject/genfiles-properties.xml
+
+# VS Code
+.vscode/
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+*.code-workspace
+
+# OS Files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# -------------------------------------------------------------------------
+# 5. GENERAL / MISCELLANEOUS
+# -------------------------------------------------------------------------
+*.log
+*.sqlite
+*.tmp
+*.temp
