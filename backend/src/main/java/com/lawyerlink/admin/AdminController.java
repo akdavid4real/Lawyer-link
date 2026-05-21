@@ -31,6 +31,11 @@ public class AdminController {
         return ApiMappers.toLawyerProfileResponse(adminService.approve(lawyerProfileId));
     }
 
+    @PatchMapping("/lawyers/{lawyerProfileId}/reject")
+    public LawyerProfileResponse reject(@PathVariable Long lawyerProfileId) {
+        return ApiMappers.toLawyerProfileResponse(adminService.reject(lawyerProfileId));
+    }
+
     @PostMapping("/specialties")
     public SpecialtyResponse addSpecialty(@RequestBody Map<String, String> payload) {
         return ApiMappers.toSpecialtyResponse(adminService.addSpecialty(payload.get("name")));

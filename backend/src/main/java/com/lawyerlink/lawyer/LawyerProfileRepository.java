@@ -9,4 +9,5 @@ import java.util.Optional;
 public interface LawyerProfileRepository extends JpaRepository<LawyerProfile, Long> {
     Optional<LawyerProfile> findByUser(User user);
     List<LawyerProfile> findByApprovalStatus(ProfileApprovalStatus approvalStatus);
+    long countByApprovalStatus(ProfileApprovalStatus approvalStatus);
 }

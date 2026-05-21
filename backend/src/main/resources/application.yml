@@ -16,9 +16,23 @@ server:
   port: 8080
 
 app:
+  frontend-url: ${FRONTEND_URL:http://localhost:5173}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
   jwt:
-    secret: change-me-before-production-change-me-before-production
-    expiration-ms: 86400000
+    secret: ${JWT_SECRET:change-me-before-production-change-me-before-production}
+    expiration-ms: ${JWT_EXPIRATION_MS:86400000}
+  payments:
+    mode: mock
+  paystack:
+    secret-key: ${PAYSTACK_SECRET_KEY:}
+    public-key: ${PAYSTACK_PUBLIC_KEY:}
+    callback-url: ${PAYSTACK_CALLBACK_URL:http://localhost:5173/dashboard}
+    webhook-secret: ${PAYSTACK_WEBHOOK_SECRET:}
+  email:
+    provider: ${EMAIL_PROVIDER:log}
+    from: ${EMAIL_FROM:Lawyer Link <onboarding@resend.dev>}
+    resend-api-key: ${RESEND_API_KEY:}
 
 logging:
   level:

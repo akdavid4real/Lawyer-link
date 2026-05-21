@@ -35,4 +35,9 @@ public class AppointmentController {
     public AppointmentResponse markCompleted(@PathVariable Long appointmentId) {
         return ApiMappers.toAppointmentResponse(appointmentService.markCompleted(appointmentId));
     }
+
+    @PatchMapping("/{appointmentId}/cancel")
+    public AppointmentResponse cancel(@PathVariable Long appointmentId) {
+        return ApiMappers.toAppointmentResponse(appointmentService.cancel(appointmentId));
+    }
 }

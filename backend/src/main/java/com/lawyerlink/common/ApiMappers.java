@@ -95,8 +95,14 @@ public final class ApiMappers {
     public static AdminDashboardResponse toAdminDashboardResponse(Map<String, Long> dashboard) {
         return new AdminDashboardResponse(
             dashboard.getOrDefault("pendingLawyers", 0L),
+            dashboard.getOrDefault("approvedLawyers", 0L),
+            dashboard.getOrDefault("totalClients", 0L),
             dashboard.getOrDefault("totalAppointments", 0L),
-            dashboard.getOrDefault("totalPayments", 0L)
+            dashboard.getOrDefault("confirmedAppointments", 0L),
+            dashboard.getOrDefault("completedAppointments", 0L),
+            dashboard.getOrDefault("totalPayments", 0L),
+            dashboard.getOrDefault("paidPayments", 0L),
+            dashboard.getOrDefault("openInquiries", 0L)
         );
     }
 }

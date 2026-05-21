@@ -3,6 +3,7 @@ package com.lawyerlink.config;
 import com.lawyerlink.security.JwtAuthFilter;
 import com.lawyerlink.user.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -30,6 +31,9 @@ public class SecurityConfig {
     private final JwtAuthFilter jwtAuthFilter;
     private final UserRepository userRepository;
 
+    @Value("${app.cors.allowed-origins:http://localhost:5173}")
+    private List<String> allowedOrigins;
+
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
@@ -38,6 +42,12 @@ public class SecurityConfig {
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/api/auth/**", "/ws/**", "/h2-console/**").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/contact", "/api/payments/paystack/webhook").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/lawyers/me", "/api/lawyers/me/availability").hasRole("LAWYER")
+                .requestMatchers(HttpMethod.PUT, "/api/lawyers/me").hasRole("LAWYER")
+                .requestMatchers(HttpMethod.POST, "/api/lawyers/me/profile", "/api/lawyers/me/availability").hasRole("LAWYER")
+                .requestMatchers(HttpMethod.PATCH, "/api/lawyers/me/availability/**").hasRole("LAWYER")
+                .requestMatchers(HttpMethod.DELETE, "/api/lawyers/me/availability/**").hasRole("LAWYER")
                 .requestMatchers(HttpMethod.GET, "/api/lawyers/**", "/api/specialties/**").permitAll()
                 .anyRequest().authenticated())
             .headers(headers -> headers.frameOptions(frame -> frame.disable()))
@@ -65,7 +75,7 @@ public class SecurityConfig {
     @Bean
     CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(List.of("http://localhost:5173"));
+        configuration.setAllowedOrigins(allowedOrigins);
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("*"));
         configuration.setAllowCredentials(true);

@@ -8,6 +8,8 @@ export interface AuthResponse {
   email: string;
   role: Role;
   status: AccountStatus;
+  emailVerified: boolean;
+  phone?: string;
 }
 
 export interface Specialty {
@@ -46,8 +48,32 @@ export interface Appointment {
 
 export interface DashboardCounts {
   pendingLawyers: number;
+  approvedLawyers: number;
+  totalClients: number;
   totalAppointments: number;
+  confirmedAppointments: number;
+  completedAppointments: number;
   totalPayments: number;
+  paidPayments: number;
+  openInquiries: number;
+}
+
+export interface AvailableSlot {
+  startsAt: string;
+  endsAt: string;
+  durationMinutes: number;
+}
+
+export interface ContactInquiry {
+  id: number;
+  fullName: string;
+  email: string;
+  phone?: string;
+  legalArea?: string;
+  subject: string;
+  message: string;
+  createdAt: string;
+  resolved: boolean;
 }
 
 export interface AvailabilityRule {

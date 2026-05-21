@@ -9,6 +9,8 @@ public record AuthResponse(
     String fullName,
     String email,
     Role role,
-    AccountStatus status
+    AccountStatus status,
+    boolean emailVerified,
+    String phone
 ) {
 }

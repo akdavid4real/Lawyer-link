@@ -39,6 +39,7 @@ public class DataSeeder implements CommandLineRunner {
             admin.setPassword(passwordEncoder.encode("Admin123!"));
             admin.setRole(Role.ADMIN);
             admin.setStatus(AccountStatus.ACTIVE);
+            admin.setEmailVerified(true);
             userRepository.save(admin);
         }
     }

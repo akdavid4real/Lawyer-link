@@ -27,6 +27,10 @@ public class User implements UserDetails {
     @Column(nullable = false, unique = true)
     private String email;
 
+    private boolean emailVerified;
+
+    private String phone;
+
     @Column(nullable = false)
     @JsonIgnore
     private String password;
