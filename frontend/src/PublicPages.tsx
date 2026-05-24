@@ -18,7 +18,7 @@ const services = [
   {
     tag: "CORPORATE",
     title: "Corporate & Business Law",
-    text: "Company setup, contracts, compliance, commercial agreements, and ongoing advisory for growing businesses.",
+    text: "CAC setup, contracts, compliance, commercial agreements, and ongoing advisory for startups, SMEs, and established Nigerian businesses.",
     image: "/images/service_corporate.png",
   },
   {
@@ -36,7 +36,7 @@ const services = [
   {
     tag: "FAMILY",
     title: "Family & Divorce",
-    text: "Confidential guidance for divorce, custody, maintenance, settlement, and sensitive family matters.",
+    text: "Confidential guidance for divorce, custody, maintenance, settlement, and sensitive family matters across Nigerian family-law realities.",
     image: "/images/service_family.png",
   },
 ];
@@ -52,7 +52,7 @@ const projects = [
 const processSteps = [
   {
     title: "Initial Consultation",
-    text: "We listen carefully, understand the facts, and identify the legal issue that needs attention.",
+    text: "We listen carefully, understand the facts, and identify the legal issue that needs attention before it becomes more expensive.",
     icon: MessagesSquare,
   },
   {
@@ -74,31 +74,31 @@ const processSteps = [
 
 const testimonials = [
   {
-    name: "Rick David",
-    role: "Corporate Client",
+    name: "Chioma A.",
+    role: "Lagos Founder",
     quote:
-      "From the first consultation, every step was explained clearly. The strategy was handled with precision and care.",
+      "From the first consultation, every step was explained clearly. The strategy was practical, fast, and tailored to the kind of business issue we were facing.",
   },
   {
-    name: "Amara Cole",
-    role: "Family Matter Client",
+    name: "Tunde O.",
+    role: "Abuja Property Client",
     quote:
-      "The process felt calm and professional. I understood my options and never felt left in the dark.",
+      "The process felt calm and professional. I understood my options and never felt left in the dark about the next legal step.",
   },
   {
-    name: "Daniel Briggs",
-    role: "Business Owner",
+    name: "Ebi F.",
+    role: "Port Harcourt SME Owner",
     quote:
-      "Contracts and negotiations were handled quickly, with clear advice that protected the business.",
+      "Contracts and negotiations were handled quickly, with clear advice that protected the business before the dispute got worse.",
   },
 ];
 
 const faqs = [
   ["Do you offer an initial consultation?", "Yes. The first consultation helps us understand your matter and recommend the next practical step."],
-  ["How are legal fees calculated?", "Fees depend on the type, urgency, complexity, and expected duration of the work. Costs are explained before work begins."],
+  ["How are legal fees calculated?", "Fees depend on the type, urgency, complexity, and expected duration of the work. Costs are shown clearly before work begins."],
   ["Will my information remain confidential?", "Yes. Client information is handled with strict confidentiality and professional care."],
   ["How long will my case take?", "Timelines vary by matter. We explain expected timelines after reviewing the facts and available documents."],
-  ["Do you handle cases outside your city?", "Yes. Many matters can begin remotely, and location-specific work can be coordinated where needed."],
+  ["Do you handle cases outside your city?", "Yes. Many matters can begin remotely, and location-specific work can be coordinated across major Nigerian cities."],
   ["How can I get started?", "Use the consultation button, sign in, or send your first details through the contact section."],
 ];
 
@@ -111,12 +111,12 @@ function PageHero({ label, title, text }: { label: string; title: string; text: 
         <p>{text}</p>
         <Link to="/auth" className="gold-btn">
           Book A Consultation
-          <span className="arrow-circle">↗</span>
+          <span className="arrow-circle">&#8599;</span>
         </Link>
       </div>
       <div className="public-page-hero-mark">
         <Scale size={38} />
-        <span>Robert Legal</span>
+        <span>Lawyer Link</span>
       </div>
     </section>
   );
@@ -127,8 +127,8 @@ export function ServicesPage() {
     <main className="public-page">
       <PageHero
         label="SERVICES"
-        title="Trusted legal expertise for personal and business matters."
-        text="Choose the service area that matches your issue, then book a consultation to discuss the best route forward."
+        title="Trusted Nigerian legal expertise for personal and business matters."
+        text="Choose the service area that matches your issue, then book a consultation to discuss the fastest route forward."
       />
       <section className="public-page-section">
         <div className="service-page-grid">
@@ -154,7 +154,7 @@ export function ProjectsPage() {
       <PageHero
         label="PROJECTS"
         title="Selected legal works and case categories."
-        text="A snapshot of the kinds of matters handled across corporate, property, family, criminal, and contract work."
+        text="A snapshot of the kinds of matters handled across corporate, property, family, criminal, and contract work in the Lawyer Link marketplace story."
       />
       <section className="public-page-section">
         <div className="project-page-list">
@@ -179,7 +179,7 @@ export function ProcessPage() {
       <PageHero
         label="PROCESS"
         title="A clear legal process from first conversation to resolution."
-        text="Each matter follows a structured path so you know what is happening, why it matters, and what comes next."
+        text="Each matter follows a structured path so clients know what is happening, why it matters, and what comes next."
       />
       <section className="public-page-section">
         <div className="process-page-grid">
@@ -207,13 +207,13 @@ export function TestimonialsPage() {
       <PageHero
         label="TESTIMONIALS"
         title="What clients say about the legal support."
-        text="Clients value clear explanations, careful preparation, and steady communication throughout their matters."
+        text="Clients value clear explanations, careful preparation, and steady communication throughout their matters on the platform."
       />
       <section className="public-page-section">
         <div className="testimonial-page-grid">
           {testimonials.map((item) => (
             <article className="testimonial-page-card" key={item.name}>
-              <div className="testimonial-stars">★★★★★</div>
+              <div className="testimonial-stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
               <blockquote>{item.quote}</blockquote>
               <strong>{item.name}</strong>
               <span>{item.role}</span>
@@ -234,14 +234,14 @@ export function FAQsPage() {
       <PageHero
         label="FAQS"
         title="Answers before you book a consultation."
-        text="These are the common questions clients ask before starting a legal matter."
+        text="These are the common questions Nigerian clients ask before starting a legal matter."
       />
       <section className="public-page-section faq-page-section">
         {faqs.map(([question, answer], index) => (
           <article className={openIndex === index ? "faq-page-item open" : "faq-page-item"} key={question}>
             <button onClick={() => setOpenIndex(openIndex === index ? -1 : index)}>
               {question}
-              <span>{openIndex === index ? "∧" : "∨"}</span>
+              <span>{openIndex === index ? "^" : "v"}</span>
             </button>
             {openIndex === index ? <p>{answer}</p> : null}
           </article>
@@ -255,7 +255,7 @@ export function FAQsPage() {
 function PageFooter() {
   return (
     <footer className="site-footer">
-      <p>© 2025 Robert Legal. All rights reserved.</p>
+      <p>&copy; 2025 Lawyer Link. All rights reserved.</p>
       <p>Designed with precision. Built for justice.</p>
     </footer>
   );

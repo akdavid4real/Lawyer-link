@@ -41,7 +41,13 @@ public class SecurityConfig {
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/api/auth/**", "/ws/**", "/h2-console/**").permitAll()
+                .requestMatchers(
+                    "/api/auth/register",
+                    "/api/auth/login",
+                    "/api/auth/verify-email",
+                    "/ws/**",
+                    "/h2-console/**"
+                ).permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/contact", "/api/payments/paystack/webhook").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/lawyers/me", "/api/lawyers/me/availability").hasRole("LAWYER")
                 .requestMatchers(HttpMethod.PUT, "/api/lawyers/me").hasRole("LAWYER")
@@ -50,7 +56,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.DELETE, "/api/lawyers/me/availability/**").hasRole("LAWYER")
                 .requestMatchers(HttpMethod.GET, "/api/lawyers/**", "/api/specialties/**").permitAll()
                 .anyRequest().authenticated())
-            .headers(headers -> headers.frameOptions(frame -> frame.disable()))
+            .headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()))
             .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();

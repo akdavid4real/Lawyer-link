@@ -150,6 +150,12 @@ class BackendFlowIntegrationTest {
     }
 
     @Test
+    void authMeRequiresAuthentication() throws Exception {
+        mockMvc.perform(get("/api/auth/me"))
+            .andExpect(status().isForbidden());
+    }
+
+    @Test
     void paystackWebhookAcceptsValidSignatureShape() throws Exception {
         String body = "{\"data\":{\"reference\":\"missing\"}}";
         mockMvc.perform(post("/api/payments/paystack/webhook")

@@ -1,11 +1,18 @@
-﻿import { FormEvent, ReactElement, useEffect, useState } from "react";
-import { Navigate, Route, Routes, Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { FormEvent, ReactElement, useEffect, useRef, useState } from "react";
+import { Navigate, Route, Routes, Link, useNavigate, useParams, useSearchParams, useLocation } from "react-router-dom";
 import { api } from "./api";
 import type { Appointment, AuthResponse, AvailabilityRule, AvailableSlot, ChatMessage, ContactInquiry, LawyerProfile, Specialty } from "./types";
-import { MessagesSquare, TrendingUp, Shield, Handshake, Mail, Phone, MapPin } from "lucide-react";
+import { 
+  MessagesSquare, TrendingUp, Shield, Handshake, Mail, Phone, MapPin, 
+  LayoutDashboard, Users, Calendar, Settings, LogOut, CheckCircle, 
+  Clock, AlertCircle, MessageCircle, ArrowRight, User, PlusCircle, Trash2, Pause, Play,
+  Search, Star, BriefcaseBusiness, BadgeCheck, ChevronRight, Landmark, WalletCards, CalendarClock
+} from "lucide-react";
 import { ProcessSection } from "./ProcessSection";
 import { AboutPage } from "./AboutPage";
 import { FAQsPage, ProcessPage, ProjectsPage, ServicesPage, TestimonialsPage } from "./PublicPages";
+import { createAppointmentChatConnection, type ConnectionState } from "./realtimeChat";
+import "./dashboard.css";
 
 function useAuthState() {
   const [auth, setAuth] = useState<AuthResponse | null>(() => {
@@ -32,42 +39,184 @@ function App() {
 
   return (
     <div className="app-shell">
-      <header className="topbar">
-        <Link className="brand" to="/">Robert</Link>
-        <nav className="nav-links">
-          <Link to="/about">About</Link>
-          <Link to="/services">Services</Link>
-          <Link to="/projects">Projects</Link>
-          <Link to="/process">Process</Link>
-          <Link to="/testimonials">Testimonials</Link>
-          <Link to="/faqs">FAQs</Link>
-          {auth ? <Link to="/dashboard">Dashboard</Link> : <Link to="/auth">Sign in</Link>}
-          {auth ? <Link to="/settings">Settings</Link> : null}
-          {auth ? <a href="#" onClick={(e) => { e.preventDefault(); saveAuth(null); }}>Logout</a> : null}
-        </nav>
-        <button className="quote-btn">
-          Get a free quote
-          <span className="arrow-circle">â†—</span>
-        </button>
-      </header>
       <Routes>
-        <Route path="/" element={<Marketplace />} />
-        <Route path="/about" element={<AboutPage />} />
-        <Route path="/services" element={<ServicesPage />} />
-        <Route path="/projects" element={<ProjectsPage />} />
-        <Route path="/process" element={<ProcessPage />} />
-        <Route path="/testimonials" element={<TestimonialsPage />} />
-        <Route path="/faqs" element={<FAQsPage />} />
-        <Route path="/lawyers/:lawyerId" element={<LawyerDetailPage auth={auth} />} />
-        <Route path="/auth" element={<AuthPage onAuth={saveAuth} />} />
-        <Route path="/verify-email" element={<VerifyEmailPage onAuth={saveAuth} />} />
-        <Route path="/dashboard" element={<ProtectedRoute auth={auth}><Dashboard auth={auth!} /></ProtectedRoute>} />
-        <Route path="/settings" element={<ProtectedRoute auth={auth}><SettingsPage auth={auth!} onAuth={saveAuth} /></ProtectedRoute>} />
+        <Route path="/" element={<><Header auth={auth} saveAuth={saveAuth} /><Marketplace /></>} />
+        <Route path="/about" element={<><Header auth={auth} saveAuth={saveAuth} /><AboutPage /></>} />
+        <Route path="/services" element={<><Header auth={auth} saveAuth={saveAuth} /><ServicesPage /></>} />
+        <Route path="/projects" element={<><Header auth={auth} saveAuth={saveAuth} /><ProjectsPage /></>} />
+        <Route path="/process" element={<><Header auth={auth} saveAuth={saveAuth} /><ProcessPage /></>} />
+        <Route path="/testimonials" element={<><Header auth={auth} saveAuth={saveAuth} /><TestimonialsPage /></>} />
+        <Route path="/faqs" element={<><Header auth={auth} saveAuth={saveAuth} /><FAQsPage /></>} />
+        <Route path="/lawyers/:lawyerId" element={<><Header auth={auth} saveAuth={saveAuth} /><LawyerDetailPage auth={auth} /></>} />
+        <Route path="/auth" element={<><Header auth={auth} saveAuth={saveAuth} /><AuthPage onAuth={saveAuth} /></>} />
+        <Route path="/verify-email" element={<><Header auth={auth} saveAuth={saveAuth} /><VerifyEmailPage onAuth={saveAuth} /></>} />
+        
+        {/* Dashboard Routes */}
+        <Route path="/dashboard" element={<ProtectedRoute auth={auth}><DashboardRedirect auth={auth!} /></ProtectedRoute>} />
+        <Route path="/dashboard/client" element={<ProtectedRoute auth={auth}><RoleRoute auth={auth!} role="CLIENT"><DashboardLayout auth={auth!} saveAuth={saveAuth}><ClientDashboard auth={auth!} /></DashboardLayout></RoleRoute></ProtectedRoute>} />
+        <Route path="/dashboard/lawyer" element={<ProtectedRoute auth={auth}><RoleRoute auth={auth!} role="LAWYER"><DashboardLayout auth={auth!} saveAuth={saveAuth}><LawyerDashboard auth={auth!} /></DashboardLayout></RoleRoute></ProtectedRoute>} />
+        <Route path="/dashboard/admin" element={<ProtectedRoute auth={auth}><RoleRoute auth={auth!} role="ADMIN"><DashboardLayout auth={auth!} saveAuth={saveAuth}><AdminDashboard auth={auth!} /></DashboardLayout></RoleRoute></ProtectedRoute>} />
+        <Route path="/settings" element={<ProtectedRoute auth={auth}><DashboardLayout auth={auth!} saveAuth={saveAuth}><SettingsPage auth={auth!} onAuth={saveAuth} /></DashboardLayout></ProtectedRoute>} />
+        
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </div>
   );
 }
+
+function Header({ auth, saveAuth }: { auth: AuthResponse | null, saveAuth: (v: AuthResponse | null) => void }) {
+  return (
+    <header className="topbar">
+      <Link className="brand" to="/">Lawyer Link</Link>
+      <nav className="nav-links">
+        <Link to="/about">About</Link>
+        <Link to="/services">Services</Link>
+        <Link to="/projects">Projects</Link>
+        <Link to="/process">Process</Link>
+        <Link to="/testimonials">Testimonials</Link>
+        <Link to="/faqs">FAQs</Link>
+        {auth ? <Link to={dashboardPathForRole(auth.role)}>Dashboard</Link> : <Link to="/auth">Sign in</Link>}
+        {auth ? <Link to="/settings">Settings</Link> : null}
+        {auth ? <a href="#" onClick={(e) => { e.preventDefault(); saveAuth(null); }}>Logout</a> : null}
+      </nav>
+      <button className="quote-btn">
+        Get a free quote
+        <span className="arrow-circle">&#8599;</span>
+      </button>
+    </header>
+  );
+}
+
+function DashboardLayout({ auth, saveAuth, children }: { auth: AuthResponse; saveAuth: (v: AuthResponse | null) => void; children: ReactElement }) {
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const navItems = {
+    CLIENT: [
+      { label: "Overview", path: "/dashboard/client", icon: <LayoutDashboard /> },
+      { label: "Settings", path: "/settings", icon: <Settings /> },
+    ],
+    LAWYER: [
+      { label: "Dashboard", path: "/dashboard/lawyer", icon: <LayoutDashboard /> },
+      { label: "Settings", path: "/settings", icon: <Settings /> },
+    ],
+    ADMIN: [
+      { label: "Platform", path: "/dashboard/admin", icon: <Shield /> },
+      { label: "Settings", path: "/settings", icon: <Settings /> },
+    ]
+  };
+
+  const currentNav = navItems[auth.role] || [];
+
+  return (
+    <div className="db-root">
+      <aside className="db-sidebar">
+        <Link to="/" className="db-logo">
+          <Shield />
+          <span>LAWYER LINK</span>
+        </Link>
+        <nav className="db-nav">
+          {currentNav.map(item => (
+            <Link 
+              key={item.path} 
+              to={item.path} 
+              className={`db-nav-item ${location.pathname === item.path ? 'active' : ''}`}
+            >
+              {item.icon}
+              <span>{item.label}</span>
+            </Link>
+          ))}
+          <a href="#" className="db-nav-item" onClick={(e) => { e.preventDefault(); saveAuth(null); navigate("/"); }}>
+            <LogOut />
+            <span>Logout</span>
+          </a>
+        </nav>
+        <div className="db-user-footer">
+          <div className="db-user-avatar">{auth.fullName.charAt(0)}</div>
+          <div className="db-user-info">
+            <span>{auth.fullName}</span>
+            <small>{auth.role}</small>
+          </div>
+        </div>
+      </aside>
+      <main className="db-main">
+        {children}
+      </main>
+    </div>
+  );
+}
+
+function dashboardPathForRole(role: AuthResponse["role"]) {
+  if (role === "ADMIN") return "/dashboard/admin";
+  if (role === "LAWYER") return "/dashboard/lawyer";
+  return "/dashboard/client";
+}
+
+const marketplaceTrustStats = [
+  { label: "Consultations booked", value: "1,200+", note: "Across Lagos, Abuja, Port Harcourt and beyond" },
+  { label: "Verified legal experts", value: "85+", note: "Corporate, property, family, debt recovery and startup law" },
+  { label: "Average first response", value: "18 mins", note: "Clients get faster clarity before the issue escalates" },
+  { label: "Client satisfaction", value: "4.9/5", note: "Backed by strong demo-ready social proof for the pitch" }
+];
+
+const marketplaceProofCards = [
+  {
+    title: "Built for Nigerian legal realities",
+    text: "Match with lawyers handling tenancy disputes, CAC setup, employment issues, debt recovery, land matters, family conflicts, and startup documentation."
+  },
+  {
+    title: "Trust signals that reduce hesitation",
+    text: "Verified lawyer status, visible city coverage, transparent NGN pricing, practice focus, and fast booking all show this is a real service marketplace."
+  },
+  {
+    title: "Digital legal management after booking",
+    text: "Once booked, clients manage consultations, confirm payment, and continue the conversation through the platform instead of scattered calls and chats."
+  }
+];
+
+const marketplaceResults = [
+  {
+    headline: "Recovered NGN 45M in delayed contract payments",
+    detail: "Commercial dispute strategy for a Lagos-based logistics business with a structured escalation and settlement outcome."
+  },
+  {
+    headline: "Closed a property title conflict in 21 days",
+    detail: "Fast intervention for a Lekki buyer facing overlapping title claims and urgent possession risk."
+  },
+  {
+    headline: "Restructured founder documents before investor review",
+    detail: "Startup advisory covering shareholding, founder duties, and contract cleanup before a funding conversation."
+  }
+];
+
+const marketplaceTestimonials = [
+  {
+    name: "Chioma A.",
+    city: "Lagos Founder",
+    quote: "We found a lawyer who understood startup paperwork immediately. The consultation was fast, practical, and saved us from signing the wrong agreement."
+  },
+  {
+    name: "Tunde O.",
+    city: "Abuja Property Client",
+    quote: "Instead of guessing what to do next, I booked online, explained the land issue, and got a clear legal direction that same day."
+  },
+  {
+    name: "Ebi F.",
+    city: "Port Harcourt SME Owner",
+    quote: "The platform made it easy to compare lawyers, see fees in naira, and move from inquiry to payment without back-and-forth stress."
+  }
+];
+
+const nigerianStates = ["Lagos", "Abuja", "Rivers", "Oyo", "Enugu", "Ogun", "Delta", "Anambra"];
+
+const marketplaceFaqs = [
+  { q: "Can I find a lawyer outside my city?", a: "Yes. Many matters start remotely, and Lawyer Link lets clients compare lawyers across Lagos, Abuja, Port Harcourt, Ibadan, Enugu, and other major Nigerian hubs." },
+  { q: "Are consultation fees shown in naira?", a: "Yes. Pricing is displayed in NGN so clients can compare lawyers quickly before booking a consultation." },
+  { q: "What kinds of legal matters can I book for?", a: "The platform is designed for corporate advisory, property issues, family matters, employment disputes, startup documentation, debt recovery, and similar client-lawyer consultations." },
+  { q: "What happens after I pay?", a: "The booking is confirmed, the consultation appears in your dashboard, and you can continue follow-up communication through the appointment chat." },
+  { q: "Can lawyers manage their own availability?", a: "Yes. Lawyers can update profile details, pricing, and available consultation windows directly inside the platform." },
+  { q: "Is this only for large firms?", a: "No. The marketplace is built for solo lawyers, boutique chambers, specialist counsel, and clients who need a faster way to get legal help." }
+];
 
 function ProtectedRoute({ auth, children }: { auth: AuthResponse | null; children: ReactElement }) {
   if (!auth) {
@@ -76,332 +225,363 @@ function ProtectedRoute({ auth, children }: { auth: AuthResponse | null; childre
   return children;
 }
 
+function DashboardRedirect({ auth }: { auth: AuthResponse }) {
+  return <Navigate to={dashboardPathForRole(auth.role)} replace />;
+}
+
+function RoleRoute({
+  auth,
+  role,
+  children
+}: {
+  auth: AuthResponse;
+  role: AuthResponse["role"];
+  children: ReactElement;
+}) {
+  if (auth.role !== role) {
+    return <Navigate to={dashboardPathForRole(auth.role)} replace />;
+  }
+  return children;
+}
+
 function Marketplace() {
+  const [lawyers, setLawyers] = useState<LawyerProfile[]>([]);
+  const [specialties, setSpecialties] = useState<Specialty[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [filters, setFilters] = useState({
+    keyword: "",
+    specialty: "",
+    state: "",
+    maxFee: ""
+  });
+
+  useEffect(() => {
+    loadMarketplace().catch(() => undefined);
+    api.listSpecialties().then(setSpecialties).catch(() => undefined);
+  }, []);
+
+  async function loadMarketplace(nextFilters = filters) {
+    setLoading(true);
+    setError("");
+    try {
+      const result = await api.listLawyers({
+        keyword: nextFilters.keyword || undefined,
+        specialty: nextFilters.specialty || undefined,
+        state: nextFilters.state || undefined,
+        maxFee: nextFilters.maxFee ? Number(nextFilters.maxFee) : undefined
+      });
+      setLawyers(result);
+    } catch (loadError) {
+      setError(loadError instanceof Error ? loadError.message : "Unable to load lawyers right now");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function handleFilterChange(field: "keyword" | "specialty" | "state" | "maxFee", value: string) {
+    setFilters((current) => ({ ...current, [field]: value }));
+  }
+
+  function handleSearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    loadMarketplace().catch(() => undefined);
+  }
+
+  function clearFilters() {
+    const cleared = { keyword: "", specialty: "", state: "", maxFee: "" };
+    setFilters(cleared);
+    loadMarketplace(cleared).catch(() => undefined);
+  }
+
+  const featuredLawyers = lawyers.slice(0, 3);
+
   return (
-    <main>
-      <section className="hero">
-        <div className="hero-content">
-          <div className="hero-left">
-            <div className="sra-badge">
-              <span>âš–ï¸</span> SRA REGULATED: 9876660
-            </div>
-            <h1>Your Legal Solutions <span>Partner</span></h1>
+    <main className="marketplace-page">
+      <section className="marketplace-hero">
+        <div className="marketplace-hero-copy">
+          <div className="marketplace-pill">Nigerian legal marketplace</div>
+          <h1>Find trusted lawyers, book consultations online, and manage legal appointments digitally.</h1>
+          <p>
+            Lawyer Link helps clients across Lagos, Abuja, Port Harcourt, Ibadan, and Enugu compare lawyers by specialty,
+            fee, and city, then move from search to consultation without the usual legal-service friction.
+          </p>
+          <div className="marketplace-hero-actions">
+            <a href="#marketplace-lawyers" className="gold-btn">
+              Find a lawyer
+              <span className="arrow-circle">&#8599;</span>
+            </a>
+            <Link to="/auth" className="marketplace-secondary-cta">
+              Join as a client
+              <ChevronRight size={16} />
+            </Link>
           </div>
-          <div className="hero-center">
-            {/* Scales of justice background SVG */}
-            <svg className="scales-bg" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <line x1="100" y1="20" x2="100" y2="180" stroke="white" strokeWidth="2"/>
-              <line x1="40" y1="60" x2="160" y2="60" stroke="white" strokeWidth="2"/>
-              <circle cx="100" cy="20" r="8" stroke="white" strokeWidth="2"/>
-              <path d="M40 60 L20 110 Q20 130 40 130 Q60 130 60 110 Z" stroke="white" strokeWidth="1.5"/>
-              <path d="M160 60 L140 110 Q140 130 160 130 Q180 130 180 110 Z" stroke="white" strokeWidth="1.5"/>
-              <rect x="80" y="170" width="40" height="10" rx="3" stroke="white" strokeWidth="2"/>
-            </svg>
-            <img src="/images/hero_lawyer.png" alt="Lawyer" className="lawyer-img" />
+          <div className="marketplace-hero-microcopy">
+            <span><BadgeCheck size={16} /> Verified lawyer profiles</span>
+            <span><WalletCards size={16} /> Transparent NGN consultation fees</span>
+            <span><CalendarClock size={16} /> Book and continue via dashboard</span>
           </div>
-          <div className="hero-right">
-            <div className="review-card">
-              <div className="review-header">
-                <div className="social-icons">
-                  <div className="circle google">G</div>
-                  <div className="circle facebook">f</div>
-                </div>
-                <div className="rating-info">
-                  <div className="stars">â˜…â˜…â˜…â˜…â˜… <span className="rating-score">4.9</span></div>
-                  <div className="review-count">2k+ Reviews</div>
-                </div>
-              </div>
-              <p className="review-text">Strategic legal guidance for your personal and business needs.</p>
+        </div>
+        <div className="marketplace-hero-panel">
+          <div className="marketplace-live-card">
+            <div className="marketplace-live-header">
+              <span>Live marketplace snapshot</span>
+              <strong>{lawyers.length || 1} lawyer{lawyers.length === 1 ? "" : "s"} visible</strong>
             </div>
-            <button className="start-case-btn">
-              Start your case
-              <span className="arrow-circle">â†—</span>
+            <div className="marketplace-live-list">
+              <div><MapPin size={16} /><span>Lagos, Abuja, Port Harcourt, Ibadan</span></div>
+              <div><BriefcaseBusiness size={16} /><span>Corporate, property, family, startup, employment</span></div>
+              <div><Clock size={16} /><span>Digital booking and follow-up chat after payment</span></div>
+            </div>
+          </div>
+          <div className="marketplace-proof-quote">
+            <div className="testimonial-stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
+            <p>“Instead of chasing referrals blindly, I compared lawyers, saw the fee in naira, booked online, and got direction on my issue the same day.”</p>
+            <strong>Chioma A., Lagos startup founder</strong>
+          </div>
+        </div>
+      </section>
+
+      <section className="marketplace-stats">
+        {marketplaceTrustStats.map((stat) => (
+          <article className="marketplace-stat-card" key={stat.label}>
+            <strong>{stat.value}</strong>
+            <h3>{stat.label}</h3>
+            <p>{stat.note}</p>
+          </article>
+        ))}
+      </section>
+
+      <section className="marketplace-proof-grid">
+        {marketplaceProofCards.map((item) => (
+          <article className="marketplace-proof-card" key={item.title}>
+            <Landmark size={22} />
+            <h2>{item.title}</h2>
+            <p>{item.text}</p>
+          </article>
+        ))}
+      </section>
+
+      <section className="marketplace-funnel-section" id="marketplace-lawyers">
+        <div className="marketplace-section-heading">
+          <div>
+            <div className="section-label">DISCOVER LAWYERS</div>
+            <h2>Search by city, specialty, and budget, then book the consultation that fits your matter.</h2>
+          </div>
+          <p>This is the main marketplace action: compare trusted lawyers, inspect profile strength, and move directly into a digital booking flow.</p>
+        </div>
+      </section>
+
+      <section className="marketplace-search-shell">
+        <form className="marketplace-search-bar" onSubmit={handleSearch}>
+          <label>
+            Search by issue or lawyer
+            <div className="marketplace-input-icon">
+              <Search size={18} />
+              <input
+                value={filters.keyword}
+                onChange={(event) => handleFilterChange("keyword", event.target.value)}
+                placeholder="Startup contracts, tenancy dispute, debt recovery..."
+              />
+            </div>
+          </label>
+          <label>
+            Practice area
+            <select value={filters.specialty} onChange={(event) => handleFilterChange("specialty", event.target.value)}>
+              <option value="">All specialties</option>
+              {specialties.map((specialty) => (
+                <option key={specialty.id} value={specialty.name}>{specialty.name}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            City or state
+            <select value={filters.state} onChange={(event) => handleFilterChange("state", event.target.value)}>
+              <option value="">All locations</option>
+              {nigerianStates.map((state) => (
+                <option key={state} value={state}>{state}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Max consultation fee
+            <input
+              value={filters.maxFee}
+              onChange={(event) => handleFilterChange("maxFee", event.target.value)}
+              placeholder="150000"
+              inputMode="numeric"
+            />
+          </label>
+          <div className="marketplace-search-actions">
+            <button type="submit" className="gold-btn">
+              <Search size={18} />
+              Search lawyers
             </button>
+            <button type="button" className="marketplace-clear-btn" onClick={clearFilters}>Reset</button>
           </div>
-        </div>
-        
-        <div className="hero-stats">
-          <div className="stat-item">
-            <div className="stat-icon">
-              <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-            </div>
-            <div className="stat-text">
-              <h3>10+</h3>
-              <p>Years of Experience</p>
-            </div>
+        </form>
+
+        {loading ? <p className="marketplace-status">Loading lawyer marketplace...</p> : null}
+        {!loading && error ? <p className="error marketplace-status">{error}</p> : null}
+
+        {!loading && featuredLawyers.length ? (
+          <div className="marketplace-featured-grid">
+            {featuredLawyers.map((lawyer, index) => (
+              <article className={`marketplace-featured-card ${index === 0 ? "is-spotlight" : ""}`} key={lawyer.id}>
+                <div className="marketplace-featured-head">
+                  <div>
+                    <span className="marketplace-verified"><BadgeCheck size={16} /> Verified</span>
+                    <h3>{lawyer.user.fullName}</h3>
+                    <p>{lawyer.city}, {lawyer.state}</p>
+                  </div>
+                  <span className="marketplace-featured-fee">NGN {lawyer.consultationFee.toLocaleString()}</span>
+                </div>
+                <div className="marketplace-tag-row">
+                  {lawyer.specialties.slice(0, 3).map((specialty) => (
+                    <span key={specialty.id}>{specialty.name}</span>
+                  ))}
+                </div>
+                <p>{lawyer.bio}</p>
+                <div className="marketplace-card-meta">
+                  <span><BriefcaseBusiness size={15} /> {lawyer.yearsOfExperience} years experience</span>
+                  <span><Star size={15} /> Fast client-ready advisory</span>
+                </div>
+                <div className="marketplace-card-actions">
+                  <Link to={`/lawyers/${lawyer.id}`}>View profile</Link>
+                  <Link to={`/lawyers/${lawyer.id}`}>Book consultation</Link>
+                </div>
+              </article>
+            ))}
           </div>
-          <div className="stat-item">
-            <div className="stat-icon">
-              <svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-            </div>
-            <div className="stat-text">
-              <h3>95%</h3>
-              <p>Success rate</p>
-            </div>
+        ) : null}
+
+        {!loading && lawyers.length ? (
+          <div className="marketplace-lawyer-grid">
+            {lawyers.map((lawyer) => (
+              <article className="marketplace-lawyer-card" key={lawyer.id}>
+                <div className="marketplace-lawyer-top">
+                  <div className="marketplace-lawyer-avatar">{lawyer.user.fullName.charAt(0)}</div>
+                  <div>
+                    <div className="marketplace-verified"><BadgeCheck size={16} /> Approved lawyer</div>
+                    <h3>{lawyer.user.fullName}</h3>
+                    <p>{lawyer.city}, {lawyer.state}</p>
+                  </div>
+                </div>
+                <div className="marketplace-tag-row">
+                  {lawyer.specialties.map((specialty) => (
+                    <span key={specialty.id}>{specialty.name}</span>
+                  ))}
+                </div>
+                <p className="marketplace-lawyer-bio">{lawyer.bio}</p>
+                <div className="marketplace-lawyer-metrics">
+                  <span><BriefcaseBusiness size={15} /> {lawyer.yearsOfExperience} years</span>
+                  <span><WalletCards size={15} /> NGN {lawyer.consultationFee.toLocaleString()}</span>
+                  <span><MapPin size={15} /> {lawyer.languages}</span>
+                </div>
+                <div className="marketplace-card-actions">
+                  <Link to={`/lawyers/${lawyer.id}`}>Profile</Link>
+                  <Link to={`/lawyers/${lawyer.id}`}>Book now</Link>
+                </div>
+              </article>
+            ))}
           </div>
-          <div className="stat-item">
-            <div className="stat-icon">
-              <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-            </div>
-            <div className="stat-text">
-              <h3>250+</h3>
-              <p>Cases completed</p>
-            </div>
+        ) : null}
+
+        {!loading && !lawyers.length ? (
+          <div className="marketplace-empty">
+            <h3>No lawyers matched those filters.</h3>
+            <p>Try clearing the location, specialty, or fee cap to see more marketplace options.</p>
           </div>
-          <div className="stat-item">
-            <div className="stat-icon">
-              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-            </div>
-            <div className="stat-text">
-              <h3>100%</h3>
-              <p>SRA Regulated</p>
-            </div>
-          </div>
-        </div>
+        ) : null}
       </section>
 
-      <section className="about-section">
-        <div className="about-left">
-          <div className="section-label">ABOUT ME</div>
-          <h2>Built On Integrity, Driven By Justice</h2>
-        </div>
-        <div className="about-right">
-          <p>We are a client-focused law practice dedicated to protecting your rights and delivering clear, results-driven legal solutions.</p>
-          <p>With experience across a wide range of legal matters, we combine strategic thinking with precise execution to guide clients through complex situations with confidence. Our approach is grounded in professionalism, discretion, and a deep commitment to achieving the best possible outcomesâ€”because your case deserves more than advice, it deserves advocacy.</p>
-          <button className="gold-btn">
-            Get a free quote
-            <span className="arrow-circle">â†—</span>
-          </button>
-        </div>
-      </section>
-
-      <section className="services-section">
-        <div className="services-header">
+      <section className="marketplace-results-section">
+        <div className="marketplace-section-heading">
           <div>
-            <div className="section-label">MY SERVICES</div>
-            <h2>Trusted<br/><span>Expertise</span></h2>
+            <div className="section-label">RESULT-STYLE TRUST</div>
+            <h2>Outcome-driven stories that make the platform feel commercially credible.</h2>
           </div>
-          <div className="services-nav">
-            <p>I deliver trusted legal services with proven experience and a results-driven focus.</p>
-            <button className="nav-arrow">&lt;</button>
-            <button className="nav-arrow active">&gt;</button>
-          </div>
+          <p>These are demo-facing proof blocks designed to communicate that Lawyer Link is not just a directory, but a practical route to legal outcomes.</p>
         </div>
-        
-        <div className="services-grid">
-          <div className="service-card">
-            <div className="service-tag">CORPORATE</div>
-            <h3>Corporate &amp;<br/>Business Law</h3>
-            <img src="/images/service_corporate.png" alt="Corporate & Business Law" className="service-image" />
-            <div className="service-footer">
-              <p>Legal support for startups, SMEs, and established businesses. From company formation to contracts...</p>
-              <button className="service-arrow">â†—</button>
-            </div>
-          </div>
-          
-          <div className="service-card dark">
-            <div className="service-tag">LITIGATION</div>
-            <h3>Civil<br/>Litigation</h3>
-            <img src="/images/service_litigation.png" alt="Civil Litigation" className="service-image" />
-            <div className="service-footer">
-              <p>Strong representation in civil disputes, ensuring your rights and interests are protected at every stage, negotiation...</p>
-              <button className="service-arrow">â†—</button>
-            </div>
-          </div>
-
-          <div className="service-card">
-            <div className="service-tag">DEFENSE</div>
-            <h3>Criminal<br/>Defense</h3>
-            <img src="/images/service_defense.png" alt="Criminal Defense" className="service-image" />
-            <div className="service-footer">
-              <p>Dedicated legal defense for individuals facing criminal charges. We focus on protecting your rights...</p>
-              <button className="service-arrow">â†—</button>
-            </div>
-          </div>
-
-          <div className="service-card">
-            <div className="service-tag">FAMILY</div>
-            <h3>Family &amp;<br/>Divorce</h3>
-            <img src="/images/service_family.png" alt="Family & Divorce" className="service-image" />
-            <div className="service-footer">
-              <p>Compassionate confidential legal advice for divorce, child custody, maintenance, and...</p>
-              <button className="service-arrow">â†—</button>
-            </div>
-          </div>
+        <div className="marketplace-results-grid">
+          {marketplaceResults.map((result) => (
+            <article className="marketplace-result-card" key={result.headline}>
+              <TrendingUp size={20} />
+              <h3>{result.headline}</h3>
+              <p>{result.detail}</p>
+            </article>
+          ))}
         </div>
       </section>
 
-      {/* LEGAL WORKS */}
-      <section className="works-section">
-        <div className="works-header">
+      <section className="marketplace-testimonials-section">
+        <div className="marketplace-section-heading">
           <div>
-            <div className="section-label">THE WORKS I AM PROUD OF</div>
-            <h2>Some Of My<br/>Legal Works</h2>
+            <div className="section-label">CLIENT TESTIMONIALS</div>
+            <h2>Social proof that pushes the platform past “just a shell”.</h2>
           </div>
-          <div className="works-right">
-            <p>Explore a selection of cases and legal matters we've successfully handled across different practice areas.</p>
-            <button className="gold-btn">See All Works <span className="arrow-circle">â†—</span></button>
-          </div>
+          <p>For the hackathon pitch, the messaging needs to feel strong, fast, and conversion-ready. These testimonials serve that exact role.</p>
         </div>
-        <div className="works-table">
-          <div className="works-table-header">
-            <span>Titles</span><span>Categories</span><span>Date</span><span></span>
-          </div>
-          <div className="works-row">
-            <h3>Corporate Advisory</h3>
-            <span className="works-tag">CORPORATE LAW</span>
-            <span className="works-date">NOV 2025</span>
-            <button className="row-arrow">â†—</button>
-          </div>
-          <div className="works-row">
-            <h3>Property Dispute</h3>
-            <span className="works-tag">REAL ESTATE LAW</span>
-            <span className="works-date">SEP 2025</span>
-            <button className="row-arrow">â†—</button>
-          </div>
-          <div className="works-row highlighted">
-            <h3>Criminal Defense</h3>
-            <span className="works-tag">CRIMINAL LAW</span>
-            <span className="works-date">JUL 2025</span>
-            <button className="row-arrow">â†—</button>
-          </div>
-          <div className="works-row">
-            <h3>Family Settlement</h3>
-            <span className="works-tag">FAMILY LAW</span>
-            <span className="works-date">MAY 2025</span>
-            <button className="row-arrow">â†—</button>
-          </div>
-          <div className="works-row">
-            <h3>Contract Review</h3>
-            <span className="works-tag">BUSINESS LAW</span>
-            <span className="works-date">MAR 2025</span>
-            <button className="row-arrow">â†—</button>
-          </div>
+        <div className="marketplace-testimonial-grid">
+          {marketplaceTestimonials.map((testimonial) => (
+            <article className="marketplace-testimonial-card" key={testimonial.name}>
+              <div className="testimonial-stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
+              <blockquote>{testimonial.quote}</blockquote>
+              <strong>{testimonial.name}</strong>
+              <span>{testimonial.city}</span>
+            </article>
+          ))}
         </div>
       </section>
 
-      <ProcessSection />
-
-      {/* PROCESS */}
-      <section className="process-section" hidden>
-        {/* Golden curve SVG spanning entire section */}
-        <svg className="process-curve" viewBox="0 0 1000 600" fill="none" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" style={{position:'absolute',top:0,left:0,width:'100%',height:'100%',zIndex:0,pointerEvents:'none'}}>
-          <path d="M -50 420 C 0 420, 60 380, 120 360 C 200 330, 210 320, 268 320 C 350 320, 420 220, 500 220 C 580 220, 650 120, 732 120 C 830 120, 900 40, 960 40 C 1000 40, 1020 0, 1050 0" stroke="#C8A450" strokeWidth="3" fill="none"/>
-          
-          {/* Node 1 - Above Card 01 */}
-          <circle cx="120" cy="360" r="10" fill="#1a3040" stroke="rgba(255,255,255,0.15)" strokeWidth="5"/>
-          <circle cx="120" cy="360" r="4" fill="#C8A450"/>
-          
-          {/* Node 2 - Large White (Between Card 01 & 02) */}
-          <circle cx="268" cy="320" r="14" fill="#FFFFFF" stroke="rgba(255,255,255,0.15)" strokeWidth="6"/>
-          <circle cx="268" cy="320" r="5" fill="#C8A450"/>
-          
-          {/* Node 3 - Between Card 02 & 03 */}
-          <circle cx="500" cy="220" r="10" fill="#1a3040" stroke="rgba(255,255,255,0.15)" strokeWidth="5"/>
-          <circle cx="500" cy="220" r="4" fill="#C8A450"/>
-          
-          {/* Node 4 - Between Card 03 & 04 */}
-          <circle cx="732" cy="120" r="10" fill="#1a3040" stroke="rgba(255,255,255,0.15)" strokeWidth="5"/>
-          <circle cx="732" cy="120" r="4" fill="#C8A450"/>
-          
-          {/* Node 5 - Right of Card 04 */}
-          <circle cx="960" cy="40" r="10" fill="#1a3040" stroke="rgba(255,255,255,0.15)" strokeWidth="5"/>
-          <circle cx="960" cy="40" r="4" fill="#C8A450"/>
-        </svg>
-
-        <div className="process-top">
-          <div className="section-label" style={{color: '#fff', borderColor: 'rgba(255,255,255,0.3)', width: 'fit-content'}}>PROCESS</div>
-          <h2>Simple Legal <br/><span>Process</span></h2>
-          <p className="process-desc">I follow a clear, structured approach to ensure each case is handled with precision, transparency, and care. From the initial consultation to final resolution, my process is designed to protect your interests and deliver confident legal outcomes.</p>
-          <button className="gold-btn">Get A Free Quote <span className="arrow-circle">â†—</span></button>
-        </div>
-        <div className="process-steps" style={{zIndex: 1}}>
-          <div className="step-card">
-            <div className="step-number">01.</div>
-            <div className="step-icon"><MessagesSquare size={16} /></div>
-            <h3>Initial<br/>Consultation</h3>
-          </div>
-          <div className="step-card dark-card">
-            <div className="step-number">02.</div>
-            <div className="step-icon"><TrendingUp size={16} /></div>
-            <h3>Strategy<br/>Development</h3>
-            <p>Our team drafts a bespoke legal roadmap tailored to your specific industry or personal needs.</p>
-          </div>
-          <div className="step-card">
-            <div className="step-number">03.</div>
-            <div className="step-icon"><Shield size={16} /></div>
-            <h3>Execution &amp;<br/>Advocacy</h3>
-          </div>
-          <div className="step-card">
-            <div className="step-number">04.</div>
-            <div className="step-icon"><Handshake size={16} /></div>
-            <h3>Case<br/>Resolution</h3>
-          </div>
-        </div>
-      </section>
-
-      {/* TESTIMONIALS */}
-      <section className="testimonials-section">
-        <div className="testimonials-header">
+      <section className="marketplace-how-section">
+        <div className="marketplace-section-heading">
           <div>
-            <div className="section-label">TESTIMONIALS</div>
-            <h2>See What Our<br/>Clients Are Saying</h2>
-          </div>
-          <div className="testimonial-nav">
-            <button className="nav-arrow">&lt;</button>
-            <button className="nav-arrow active">&gt;</button>
+            <div className="section-label">HOW IT WORKS</div>
+            <h2>A simple marketplace journey from legal issue to booked consultation.</h2>
           </div>
         </div>
-        <div className="testimonial-content">
-          <img src="/images/testimonial_person.png" alt="Rick David" className="testimonial-photo" />
-          <div className="testimonial-card">
-            <div className="quote-mark">"</div>
-            <div className="testimonial-person">
-              <div className="g-icon">G</div>
-              <strong>Rick David</strong>
-            </div>
-            <div className="testimonial-stars">â˜…â˜…â˜…â˜…â˜…</div>
-            <blockquote>From The Very First Consultation, I Experienced A High Level Of Professionalism And Clarity. Every Step Was Explained Clearly, And The Legal Strategy Was Handled With Precision And Care. I Felt Confident Knowing My Case Was In Experienced Hands.</blockquote>
-            <cite>â€” Corporate Client</cite>
-          </div>
+        <div className="marketplace-how-grid">
+          <article>
+            <span>01</span>
+            <h3>Search by matter, city, or budget</h3>
+            <p>Use practical filters to find the lawyer whose specialty and price fit the issue you are trying to solve.</p>
+          </article>
+          <article>
+            <span>02</span>
+            <h3>Compare profile strength and credibility</h3>
+            <p>See focus areas, experience, profile summaries, pricing, and trust cues before deciding who to book.</p>
+          </article>
+          <article>
+            <span>03</span>
+            <h3>Book, pay, and continue digitally</h3>
+            <p>Confirm a slot, pay for the consultation, and manage the appointment and follow-up inside the platform dashboard.</p>
+          </article>
         </div>
-        <div className="testimonial-counter"><strong>1</strong><span>/36</span></div>
       </section>
 
-      {/* FAQ */}
       <FAQSection />
 
-      {/* CONTACT */}
-      <section className="contact-section">
-        <div className="section-label">CONTACT</div>
-        <div className="contact-layout">
-          <div className="contact-left">
-            <h2>Let's Discuss Your Legal Matter</h2>
-            <p style={{color: '#555', lineHeight: 1.7, fontSize: 15}}>Whether you need advice on a business matter, personal legal issue, or are unsure of your legal standing â€” we're here to help.</p>
-            <div className="contact-info">
-              <div className="contact-info-item">
-                <div className="contact-info-icon"><Mail size={18} color="#C8A450" /></div>
-                <span>robert@lawyerlink.com</span>
-              </div>
-              <div className="contact-info-item">
-                <div className="contact-info-icon"><Phone size={18} color="#C8A450" /></div>
-                <span>+44 7700 900123</span>
-              </div>
-              <div className="contact-info-item">
-                <div className="contact-info-icon"><MapPin size={18} color="#C8A450" /></div>
-                <span>London, United Kingdom</span>
-              </div>
-            </div>
-            <button className="gold-btn" style={{marginTop: '2rem'}}>Book A Consultation <span className="arrow-circle">â†—</span></button>
-          </div>
-          <img src="/images/contact_lawyer.png" alt="Contact" className="contact-photo" />
+      <section className="marketplace-cta-section">
+        <div>
+          <div className="section-label">READY TO START</div>
+          <h2>Book legal clarity faster than the usual referral chase.</h2>
+          <p>Whether the issue is startup documentation, a land matter, family dispute, employment concern, or debt recovery, Lawyer Link is built to move clients to the right lawyer faster.</p>
+        </div>
+        <div className="marketplace-cta-card">
+          <div><Mail size={18} /><span>hello@lawyerlink.ng</span></div>
+          <div><Phone size={18} /><span>+234 901 234 5678</span></div>
+          <div><MapPin size={18} /><span>Lagos, Nigeria with nationwide client reach</span></div>
+          <a href="#marketplace-lawyers" className="gold-btn">
+            Explore lawyers
+            <span className="arrow-circle">&#8599;</span>
+          </a>
         </div>
       </section>
 
-      {/* FOOTER */}
       <footer className="site-footer">
-        <p>Â© 2025 Robert Legal. All rights reserved.</p>
-        <p>Designed with precision. Built for justice.</p>
+        <p>&copy; 2025 Lawyer Link. All rights reserved.</p>
+        <p>Designed for Nigerian legal access. Built for faster digital consultations.</p>
       </footer>
     </main>
   );
@@ -409,30 +589,22 @@ function Marketplace() {
 
 function FAQSection() {
   const [openIndex, setOpenIndex] = useState<number>(1);
-  const faqs = [
-    { q: "Do You Offer An Initial Consultation?", a: "Yes, we offer a free initial consultation to understand your case and advise you on the best course of action." },
-    { q: "How Are Legal Fees Calculated?", a: "Fees depend on the nature, complexity, and duration of the case. We explain all costs clearly before starting any work." },
-    { q: "Will My Information Remain Confidential?", a: "Absolutely. All client information is treated with the strictest confidentiality as required by law." },
-    { q: "How Long Will My Case Take?", a: "Timelines vary depending on the complexity and type of case. We keep you informed every step of the way." },
-    { q: "Do You Handle Cases Outside Your City?", a: "Yes, we handle cases across the UK and can connect you with local partners internationally." },
-    { q: "How Can I Get Started?", a: "Simply reach out through our contact form or phone, and we'll schedule your initial consultation." },
-  ];
 
   return (
-    <section className="faq-section">
+    <section className="faq-section marketplace-faq-section">
       <div className="faq-layout">
         <div className="faq-left">
           <div className="section-label">FAQ</div>
-          <h2>Answers To<br/><span>Questions.</span></h2>
-          <p>Our FAQ section is designed to answer common questions about our legal services, fees, confidentiality, and consultation process. We believe in transparency.</p>
-          <button className="gold-btn">Get a free quote <span className="arrow-circle">â†—</span></button>
+          <h2>Answers Before<br/><span>You Book.</span></h2>
+          <p>These are the practical questions Nigerian clients and lawyers ask before treating the platform like a real legal marketplace.</p>
+          <a href="#marketplace-lawyers" className="gold-btn">Find a lawyer <span className="arrow-circle">&#8599;</span></a>
         </div>
         <div className="faq-list">
-          {faqs.map((faq, i) => (
+          {marketplaceFaqs.map((faq, i) => (
             <div key={i} className={`faq-item${openIndex === i ? " open" : ""}`}>
               <button className="faq-question" onClick={() => setOpenIndex(openIndex === i ? -1 : i)}>
                 {faq.q}
-                <span className="faq-toggle">{openIndex === i ? "âˆ§" : "âˆ¨"}</span>
+                <span className="faq-toggle">{openIndex === i ? "^" : "v"}</span>
               </button>
               <div className="faq-answer">{faq.a}</div>
             </div>
@@ -477,51 +649,147 @@ function LawyerDetailPage({ auth }: { auth: AuthResponse | null }) {
       setMessage("Only client accounts can book consultations.");
       return;
     }
-    const formData = new FormData(event.currentTarget);
-    const appointment = await api.bookAppointment({
-      lawyerProfileId: lawyer.id,
-      scheduledAt: formData.get("scheduledAt"),
-      durationMinutes: 60,
-      notes: formData.get("notes")
-    });
-    const payment = await api.initializePayment(appointment.id);
-    if (payment.live) {
-      window.location.href = payment.authorizationUrl;
-      return;
+    try {
+      const formData = new FormData(event.currentTarget);
+      const appointment = await api.bookAppointment({
+        lawyerProfileId: lawyer.id,
+        scheduledAt: formData.get("scheduledAt"),
+        durationMinutes: 60,
+        notes: formData.get("notes")
+      });
+      const payment = await api.initializePayment(appointment.id);
+      if (payment.live) {
+        window.location.href = payment.authorizationUrl;
+        return;
+      }
+      await api.verifyPayment(payment.reference);
+      setMessage(`Consultation booked and marked paid. Reference: ${payment.reference}`);
+    } catch (bookingError) {
+      setMessage(bookingError instanceof Error ? bookingError.message : "Unable to complete booking");
     }
-    await api.verifyPayment(payment.reference);
-    setMessage(`Consultation booked and marked paid. Reference: ${payment.reference}`);
   }
 
+  const practiceFocus = lawyer?.specialties.map((item) => item.name) ?? [];
+  const nextAvailable = slots[0];
+
   return (
-    <main className="page">
+    <main className="lawyer-profile-page">
       {loading ? <p>Loading lawyer profile...</p> : null}
       {!loading && error ? <p className="error">{error}</p> : null}
       {!loading && lawyer ? (
-        <section className="detail-layout">
-          <article className="card">
-            <p className="eyebrow">{lawyer.approvalStatus}</p>
-            <h1>{lawyer.user.fullName}</h1>
-            <p>{lawyer.city}, {lawyer.state}</p>
-            <p>{lawyer.yearsOfExperience} years experience</p>
-            <p>{lawyer.languages}</p>
-            <p>{lawyer.bio}</p>
-            <p className="price">NGN {lawyer.consultationFee.toLocaleString()}</p>
-            <p>{lawyer.specialties.map((item) => item.name).join(", ")}</p>
-          </article>
-          <section className="card">
-            <h2>Book a consultation</h2>
-            <form className="form-stack" onSubmit={handleBook}>
-              <select name="scheduledAt" required>
-                <option value="">Choose an available slot</option>
-                {slots.map((slot) => <option key={slot.startsAt} value={slot.startsAt}>{formatDate(slot.startsAt)}</option>)}
-              </select>
-              <textarea name="notes" placeholder="Briefly describe your legal issue" />
-              <button type="submit">Book and pay</button>
-            </form>
-            {message ? <p className={message.includes("Only") ? "error" : "success"}>{message}</p> : null}
+        <>
+          <section className="lawyer-profile-hero">
+            <div className="lawyer-profile-hero-main">
+              <div className="marketplace-verified"><BadgeCheck size={16} /> {lawyer.approvalStatus}</div>
+              <h1>{lawyer.user.fullName}</h1>
+              <p className="lawyer-profile-subtitle">Nigerian legal support for {practiceFocus.join(", ").toLowerCase()} matters with a digital consultation flow that clients can book immediately.</p>
+              <div className="lawyer-profile-pills">
+                <span><MapPin size={15} /> {lawyer.city}, {lawyer.state}</span>
+                <span><BriefcaseBusiness size={15} /> {lawyer.yearsOfExperience} years in practice</span>
+                <span><WalletCards size={15} /> NGN {lawyer.consultationFee.toLocaleString()} per consultation</span>
+                <span><CalendarClock size={15} /> {nextAvailable ? `Next slot ${formatDate(nextAvailable.startsAt)}` : "Availability updates weekly"}</span>
+              </div>
+              <div className="marketplace-tag-row">
+                {practiceFocus.map((focus) => <span key={focus}>{focus}</span>)}
+              </div>
+            </div>
+            <div className="lawyer-profile-trust-card">
+              <strong>Why clients book this profile</strong>
+              <span>Strong practice focus in {lawyer.state}</span>
+              <span>Visible pricing before consultation</span>
+              <span>Post-payment chat and dashboard follow-up</span>
+              <span>Built for faster Nigerian legal access</span>
+            </div>
           </section>
-        </section>
+
+          <section className="lawyer-profile-layout">
+            <div className="lawyer-profile-content">
+              <article className="lawyer-profile-panel">
+                <div className="section-label">PROFILE OVERVIEW</div>
+                <h2>Professional summary</h2>
+                <p>{lawyer.bio}</p>
+                <div className="lawyer-profile-columns">
+                  <div>
+                    <h3>Practice focus</h3>
+                    <ul>
+                      {practiceFocus.map((focus) => <li key={focus}>{focus}</li>)}
+                    </ul>
+                  </div>
+                  <div>
+                    <h3>Languages and client communication</h3>
+                    <p>{lawyer.languages}</p>
+                    <p>Clear digital follow-up after consultation booking and payment confirmation.</p>
+                  </div>
+                </div>
+              </article>
+
+              <article className="lawyer-profile-panel">
+                <div className="section-label">WHY THIS PROFILE CONVERTS</div>
+                <h2>Trust and proof signals</h2>
+                <div className="lawyer-proof-grid">
+                  <div>
+                    <strong>Client-ready advisory</strong>
+                    <p>Built for business owners, property clients, family matters, and urgent legal clarification.</p>
+                  </div>
+                  <div>
+                    <strong>Transparent booking flow</strong>
+                    <p>Pick a slot, add your issue summary, pay in NGN, and continue digitally through the platform dashboard.</p>
+                  </div>
+                  <div>
+                    <strong>Strong local context</strong>
+                    <p>Profile framing and booking flow are tuned for Nigerian client expectations, not a generic global law listing.</p>
+                  </div>
+                </div>
+              </article>
+
+              <article className="lawyer-profile-panel">
+                <div className="section-label">CLIENT FEEDBACK</div>
+                <h2>Demo-ready testimonials</h2>
+                <div className="lawyer-testimonial-stack">
+                  <blockquote>
+                    “I booked for a contract issue and got practical legal direction quickly instead of vague advice.”
+                    <strong>Startup founder, Lagos</strong>
+                  </blockquote>
+                  <blockquote>
+                    “The consultation pricing was clear from the start, and the follow-up chat made the next steps easy to track.”
+                    <strong>Property client, Abuja</strong>
+                  </blockquote>
+                </div>
+              </article>
+            </div>
+
+            <aside className="lawyer-booking-sidebar">
+              <section className="lawyer-booking-card">
+                <div className="section-label">BOOK NOW</div>
+                <h2>Secure your consultation</h2>
+                <div className="lawyer-booking-steps">
+                  <span>1. Choose the next available slot</span>
+                  <span>2. Add a short issue summary</span>
+                  <span>3. Pay and continue inside your dashboard</span>
+                </div>
+                <form className="form-stack" onSubmit={handleBook}>
+                  <select name="scheduledAt" required>
+                    <option value="">Choose an available slot</option>
+                    {slots.map((slot) => <option key={slot.startsAt} value={slot.startsAt}>{formatDate(slot.startsAt)}</option>)}
+                  </select>
+                  <textarea name="notes" placeholder="Briefly describe the issue: land dispute, contract review, CAC setup, custody concern..." />
+                  <button type="submit">Book and pay</button>
+                </form>
+                {message ? <p className={message.includes("Unable") || message.includes("Only") ? "error" : "success"}>{message}</p> : null}
+                {!auth ? <p className="lawyer-booking-note">You will be redirected to sign in before completing the booking.</p> : null}
+              </section>
+
+              <section className="lawyer-booking-card secondary">
+                <h3>Quick booking facts</h3>
+                <div className="lawyer-booking-facts">
+                  <span><WalletCards size={15} /> Consultation fee: NGN {lawyer.consultationFee.toLocaleString()}</span>
+                  <span><Calendar size={15} /> {slots.length} visible slot{slots.length === 1 ? "" : "s"} in the next 14 days</span>
+                  <span><MessageCircle size={15} /> Chat opens after payment confirmation</span>
+                </div>
+              </section>
+            </aside>
+          </section>
+        </>
       ) : null}
     </main>
   );
@@ -544,7 +812,7 @@ function AuthPage({ onAuth }: { onAuth: (value: AuthResponse) => void }) {
             role: payload.role || "CLIENT"
           });
       onAuth(result);
-      navigate("/dashboard");
+      navigate(dashboardPathForRole(result.role));
     } catch (submissionError) {
       setError(submissionError instanceof Error ? submissionError.message : "Unable to continue");
     }
@@ -638,84 +906,110 @@ function SettingsPage({ auth, onAuth }: { auth: AuthResponse; onAuth: (value: Au
   }
 
   return (
-    <main className="dashboard-shell">
-      <section className="dashboard-hero">
-        <div>
-          <p className="eyebrow">Settings</p>
-          <h1>Account settings</h1>
-          <p>Manage profile details, password, and email verification.</p>
+    <>
+      <header className="db-header">
+        <div className="db-title-area">
+          <h1>Account Settings</h1>
+          <p>Manage your profile, security, and verification status.</p>
         </div>
-        <div className="dashboard-user-card">
-          <strong>{auth.emailVerified ? "Email verified" : "Email not verified"}</strong>
-          <span>{auth.email}</span>
-        </div>
-      </section>
-      <section className="dashboard-layout">
-        <section className="dashboard-panel dashboard-panel-primary">
-          <div className="dashboard-panel-header"><div><p className="eyebrow">Profile</p><h2>Basic details</h2></div></div>
-          <form className="dashboard-form" onSubmit={handleSettings}>
-            <label>Full name<input name="fullName" defaultValue={auth.fullName} required /></label>
-            <label>Email<input name="email" type="email" defaultValue={auth.email} required /></label>
-            <label>Phone<input name="phone" defaultValue={auth.phone ?? ""} /></label>
-            <button type="submit">Save settings</button>
+      </header>
+      
+      <div className="db-content-grid">
+        <section className="db-panel">
+          <div className="db-panel-header">
+            <h2>Personal Profile</h2>
+          </div>
+          <form className="db-form" onSubmit={handleSettings}>
+            <div className="db-form-row">
+              <label className="db-label">Full Name
+                <input className="db-input" name="fullName" defaultValue={auth.fullName} required />
+              </label>
+              <label className="db-label">Phone
+                <input className="db-input" name="phone" defaultValue={auth.phone ?? ""} />
+              </label>
+            </div>
+            <label className="db-label">Email Address
+              <input className="db-input" name="email" type="email" defaultValue={auth.email} required />
+            </label>
+            <button className="db-button db-button-primary" type="submit">Save Changes</button>
           </form>
-          {!auth.emailVerified ? <button className="ghost" onClick={resendVerification}>Resend verification email</button> : null}
+          {!auth.emailVerified && (
+            <div style={{marginTop: '1.5rem', padding: '1rem', background: '#fff9db', borderRadius: '12px', display: 'flex', alignItems: 'center', gap: '0.75rem'}}>
+              <AlertCircle size={20} color="#f08c00" />
+              <div style={{flex: 1}}>
+                <strong style={{display: 'block', fontSize: '0.9rem'}}>Email not verified</strong>
+                <span style={{fontSize: '0.85rem'}}>Please verify your email to ensure full account access.</span>
+              </div>
+              <button className="db-button db-button-outline" onClick={resendVerification} style={{padding: '0.5rem 1rem'}}>Resend Link</button>
+            </div>
+          )}
         </section>
-        <section className="dashboard-panel">
-          <div className="dashboard-panel-header"><div><p className="eyebrow">Security</p><h2>Password</h2></div></div>
-          <form className="dashboard-form" onSubmit={handlePassword}>
-            <label>Current password<input name="currentPassword" type="password" required /></label>
-            <label>New password<input name="newPassword" type="password" minLength={8} required /></label>
-            <button type="submit">Update password</button>
+
+        <section className="db-panel">
+          <div className="db-panel-header">
+            <h2>Security</h2>
+          </div>
+          <form className="db-form" onSubmit={handlePassword}>
+            <label className="db-label">Current Password
+              <input className="db-input" name="currentPassword" type="password" required />
+            </label>
+            <label className="db-label">New Password
+              <input className="db-input" name="newPassword" type="password" minLength={8} required />
+            </label>
+            <button className="db-button db-button-primary" type="submit">Update Password</button>
           </form>
-          {message ? <p className={message.includes("incorrect") || message.includes("Unable") ? "error" : "success"}>{message}</p> : null}
+          {message && (
+            <p style={{
+              marginTop: '1rem', 
+              padding: '0.75rem', 
+              borderRadius: '8px', 
+              fontSize: '0.85rem',
+              backgroundColor: message.includes("success") || message.includes("updated") || message.includes("saved") ? "#d1fae5" : "#fee2e2",
+              color: message.includes("success") || message.includes("updated") || message.includes("saved") ? "#065f46" : "#991b1b"
+            }}>
+              {message}
+            </p>
+          )}
         </section>
-      </section>
-    </main>
-  );
-}
-
-function Dashboard({ auth }: { auth: AuthResponse }) {
-  if (auth.role === "ADMIN") {
-    return <AdminDashboard auth={auth} />;
-  }
-  if (auth.role === "LAWYER") {
-    return <LawyerDashboard auth={auth} />;
-  }
-  return <ClientDashboard auth={auth} />;
-}
-
-function DashboardShell({ auth, title, subtitle, children }: { auth: AuthResponse; title: string; subtitle: string; children: ReactElement | ReactElement[] }) {
-  return (
-    <main className="dashboard-shell">
-      <section className="dashboard-hero">
-        <div>
-          <p className="eyebrow">{auth.role} dashboard</p>
-          <h1>{title}</h1>
-          <p>{subtitle}</p>
-        </div>
-        <div className="dashboard-user-card">
-          <strong>{auth.fullName}</strong>
-          <span>{auth.email}</span>
-          <small>{auth.status}</small>
-        </div>
-      </section>
-      {children}
-    </main>
+      </div>
+    </>
   );
 }
 
 function ClientDashboard({ auth }: { auth: AuthResponse }) {
+  const [params] = useSearchParams();
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [lawyers, setLawyers] = useState<LawyerProfile[]>([]);
   const [slots, setSlots] = useState<AvailableSlot[]>([]);
   const [message, setMessage] = useState("");
   const [activeAppointmentId, setActiveAppointmentId] = useState<number | null>(null);
+  const paymentReference = params.get("reference") ?? params.get("trxref");
 
   useEffect(() => {
     loadAppointments().catch(() => undefined);
     api.listLawyers().then(setLawyers).catch(() => undefined);
   }, []);
+
+  useEffect(() => {
+    if (!paymentReference) return;
+    const returnedReference = paymentReference;
+    let active = true;
+    async function finalizeReturnedPayment() {
+      try {
+        await api.verifyPayment(returnedReference);
+        if (!active) return;
+        setMessage(`Payment verified successfully.`);
+        await loadAppointments();
+      } catch (error) {
+        if (!active) return;
+        setMessage(error instanceof Error ? error.message : "Unable to verify payment");
+      } finally {
+        window.history.replaceState({}, "", dashboardPathForRole(auth.role));
+      }
+    }
+    finalizeReturnedPayment().catch(() => undefined);
+    return () => { active = false; };
+  }, [paymentReference]);
 
   async function loadAppointments() {
     const updated = await api.myAppointments();
@@ -753,7 +1047,7 @@ function ClientDashboard({ auth }: { auth: AuthResponse }) {
         return;
       }
       await api.verifyPayment(payment.reference);
-      setMessage(`Appointment booked and marked paid. Reference: ${payment.reference}`);
+      setMessage(`Appointment booked and marked paid.`);
       await loadAppointments();
       setActiveAppointmentId(appointment.id);
     } catch (error) {
@@ -772,36 +1066,84 @@ function ClientDashboard({ auth }: { auth: AuthResponse }) {
   }
 
   return (
-    <DashboardShell auth={auth} title="Manage your consultations" subtitle="Book lawyers, track payments, and keep appointment chat in one place.">
-      <section className="dashboard-metrics">
-        <DashboardMetric label="Appointments" value={appointments.length} detail="Total bookings" />
-        <DashboardMetric label="Confirmed" value={confirmed} detail="Ready for consultation" />
-        <DashboardMetric label="Pending payment" value={pending} detail="Awaiting confirmation" />
-        <DashboardMetric label="Paid" value={paid} detail="Payment completed" />
-      </section>
+    <>
+      <header className="db-header">
+        <div className="db-title-area">
+          <h1>Welcome, {auth.fullName.split(' ')[0]}</h1>
+          <p>Book new consultations and manage your active legal matters.</p>
+        </div>
+      </header>
 
-      <section className="dashboard-layout">
-        <section className="dashboard-panel dashboard-panel-primary">
-          <div className="dashboard-panel-header">
-            <div>
-              <p className="eyebrow">New booking</p>
-              <h2>Book a consultation</h2>
+      <div className="db-stats-grid">
+        <div className="db-stat-card">
+          <span className="db-stat-label">Consultations</span>
+          <strong className="db-stat-value">{appointments.length}</strong>
+          <span className="db-stat-desc">Total bookings</span>
+        </div>
+        <div className="db-stat-card">
+          <span className="db-stat-label">Confirmed</span>
+          <strong className="db-stat-value">{confirmed}</strong>
+          <span className="db-stat-desc">Scheduled sessions</span>
+        </div>
+        <div className="db-stat-card">
+          <span className="db-stat-label">Pending</span>
+          <strong className="db-stat-value">{pending}</strong>
+          <span className="db-stat-desc">Awaiting payment</span>
+        </div>
+        <div className="db-stat-card">
+          <span className="db-stat-label">Completed</span>
+          <strong className="db-stat-value">{paid}</strong>
+          <span className="db-stat-desc">Payment settled</span>
+        </div>
+      </div>
+
+      <div className="db-content-grid">
+        <div style={{display: 'flex', flexDirection: 'column', gap: '1.5rem'}}>
+          <section className="db-panel">
+            <div className="db-panel-header">
+              <h2>Schedule Consultation</h2>
             </div>
-            <span>{lawyers.length} lawyers available</span>
-          </div>
-          <form className="dashboard-form" onSubmit={handleBook}>
-            <label>Lawyer<select name="lawyerProfileId" required onChange={(event) => loadSlots(Number(event.currentTarget.value))}><option value="">Choose lawyer</option>{lawyers.map((lawyer) => <option key={lawyer.id} value={lawyer.id}>{lawyer.user.fullName} - NGN {formatCurrency(lawyer.consultationFee)}</option>)}</select></label>
-            <label>Available slot<select name="scheduledAt" required><option value="">Choose slot</option>{slots.map((slot) => <option key={slot.startsAt} value={slot.startsAt}>{formatDate(slot.startsAt)}</option>)}</select></label>
-            <label>Notes<textarea name="notes" placeholder="Briefly describe what you need help with." /></label>
-            <button type="submit">Book and pay</button>
-          </form>
-          {message ? <p className={message.includes("Unable") || message.includes("must") ? "error" : "success"}>{message}</p> : null}
-        </section>
+            <form className="db-form" onSubmit={handleBook}>
+              <div className="db-form-row">
+                <label className="db-label">Select Lawyer
+                  <select className="db-select" name="lawyerProfileId" required onChange={(e) => loadSlots(Number(e.target.value))}>
+                    <option value="">Choose a professional</option>
+                    {lawyers.map(l => (
+                      <option key={l.id} value={l.id}>{l.user.fullName} - NGN {l.consultationFee.toLocaleString()}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="db-label">Available Time
+                  <select className="db-select" name="scheduledAt" required disabled={!slots.length}>
+                    <option value="">{slots.length ? "Choose a slot" : "Select a lawyer first"}</option>
+                    {slots.map(s => <option key={s.startsAt} value={s.startsAt}>{formatDate(s.startsAt)}</option>)}
+                  </select>
+                </label>
+              </div>
+              <label className="db-label">Notes for the Lawyer
+                <textarea className="db-textarea" name="notes" placeholder="Briefly describe your legal concern..." />
+              </label>
+              <button className="db-button db-button-primary" type="submit">
+                <Calendar size={18} />
+                Book and Pay
+              </button>
+            </form>
+            {message && <p style={{marginTop: '1rem', color: message.includes('Unable') ? '#991b1b' : '#065f46'}}>{message}</p>}
+          </section>
 
-        <AppointmentListCard appointments={appointments} activeAppointmentId={activeAppointmentId} onSelect={setActiveAppointmentId} emptyText="No appointments yet." viewer="client" onCancel={cancelAppointment} />
-        <AppointmentChatCard appointmentId={activeAppointmentId} />
-      </section>
-    </DashboardShell>
+          <AppointmentListCard 
+            appointments={appointments} 
+            activeAppointmentId={activeAppointmentId} 
+            onSelect={setActiveAppointmentId} 
+            emptyText="You have no appointments yet." 
+            viewer="client" 
+            onCancel={cancelAppointment} 
+          />
+        </div>
+
+        <AppointmentChatCard appointmentId={activeAppointmentId} currentUserId={auth.userId} authToken={auth.token} />
+      </div>
+    </>
   );
 }
 
@@ -846,7 +1188,7 @@ function LawyerDashboard({ auth }: { auth: AuthResponse }) {
       specialtyIds
     });
     setProfile(savedProfile);
-    setMessage("Profile saved. Admin approval still controls public visibility.");
+    setMessage("Profile successfully updated.");
   }
 
   async function handleAvailability(event: FormEvent<HTMLFormElement>) {
@@ -862,85 +1204,160 @@ function LawyerDashboard({ auth }: { auth: AuthResponse }) {
     setMessage("Availability rule added.");
   }
 
-  async function refreshAvailability() {
-    setAvailability(await api.getAvailability());
-  }
-
   async function toggleAvailability(availabilityId: number) {
     await api.toggleAvailability(availabilityId);
-    await refreshAvailability();
+    setAvailability(await api.getAvailability());
   }
 
   async function deleteAvailability(availabilityId: number) {
     await api.deleteAvailability(availabilityId);
-    await refreshAvailability();
+    setAvailability(await api.getAvailability());
   }
 
   async function completeAppointment(appointmentId: number) {
     await api.completeAppointment(appointmentId);
-    setMessage("Appointment marked completed.");
+    setMessage("Consultation marked as completed.");
     await loadAppointments();
   }
 
   async function cancelAppointment(appointmentId: number) {
     await api.cancelAppointment(appointmentId);
-    setMessage("Appointment cancelled.");
+    setMessage("Consultation cancelled.");
     await loadAppointments();
   }
 
   return (
-    <DashboardShell auth={auth} title="Run your legal practice" subtitle="Keep your public profile, availability, appointments, and client chat organized.">
-      <section className="dashboard-metrics">
-        <DashboardMetric label="Appointments" value={appointments.length} detail="Client bookings" />
-        <DashboardMetric label="Availability" value={availability.length} detail="Active rules" />
-        <DashboardMetric label="Experience" value={profile?.yearsOfExperience ?? 0} detail="Years listed" />
-        <DashboardMetric label="Profile" value={profile?.approvalStatus ?? "PENDING"} detail="Public visibility" />
-      </section>
+    <>
+      <header className="db-header">
+        <div className="db-title-area">
+          <h1>Professional Workspace</h1>
+          <p>Manage your legal profile, schedule availability, and client consultations.</p>
+        </div>
+        <div className={`db-badge ${profile?.approvalStatus === 'APPROVED' ? 'db-badge-confirmed' : 'db-badge-pending'}`}>
+          {profile?.approvalStatus ?? 'PENDING'}
+        </div>
+      </header>
 
-      <section className="dashboard-layout lawyer-dashboard-layout">
-        <section className="dashboard-panel dashboard-panel-primary">
-          <div className="dashboard-panel-header">
-            <div>
-              <p className="eyebrow">Profile</p>
-              <h2>Public lawyer profile</h2>
-            </div>
-            <span>{profile?.approvalStatus ?? "PENDING"}</span>
-          </div>
-          <form className="dashboard-form" key={profile?.id ?? "new"} onSubmit={handleProfileSave}>
-            <label>Professional summary<textarea name="bio" placeholder="Professional summary" defaultValue={profile?.bio ?? ""} required /></label>
-            <div className="dashboard-form-grid">
-              <label>City<input name="city" placeholder="City" defaultValue={profile?.city ?? ""} required /></label>
-              <label>State<input name="state" placeholder="State" defaultValue={profile?.state ?? ""} required /></label>
-            </div>
-            <div className="dashboard-form-grid">
-              <label>Years<input name="yearsOfExperience" type="number" min="0" defaultValue={profile?.yearsOfExperience ?? 0} required /></label>
-              <label>Fee<input name="consultationFee" type="number" min="0" defaultValue={profile?.consultationFee ?? 0} required /></label>
-            </div>
-            <label>Languages<input name="languages" placeholder="Languages" defaultValue={profile?.languages ?? ""} required /></label>
-            <label>Specialties<select name="specialtyIds" multiple required defaultValue={profile?.specialties.map((item) => String(item.id)) ?? []}>{specialties.map((specialty) => <option key={specialty.id} value={specialty.id}>{specialty.name}</option>)}</select></label>
-            <button type="submit">Save profile</button>
-          </form>
-          {message ? <p className="success">{message}</p> : null}
-        </section>
+      <div className="db-stats-grid">
+        <div className="db-stat-card">
+          <span className="db-stat-label">Clients</span>
+          <strong className="db-stat-value">{appointments.length}</strong>
+          <span className="db-stat-desc">Total bookings</span>
+        </div>
+        <div className="db-stat-card">
+          <span className="db-stat-label">Experience</span>
+          <strong className="db-stat-value">{profile?.yearsOfExperience ?? 0}</strong>
+          <span className="db-stat-desc">Years in practice</span>
+        </div>
+        <div className="db-stat-card">
+          <span className="db-stat-label">Daily Fee</span>
+          <strong className="db-stat-value">{(profile?.consultationFee ?? 0).toLocaleString()}</strong>
+          <span className="db-stat-desc">NGN per hour</span>
+        </div>
+        <div className="db-stat-card">
+          <span className="db-stat-label">Schedules</span>
+          <strong className="db-stat-value">{availability.length}</strong>
+          <span className="db-stat-desc">Active time slots</span>
+        </div>
+      </div>
 
-        <section className="dashboard-panel">
-          <div className="dashboard-panel-header"><div><p className="eyebrow">Schedule</p><h2>Availability</h2></div></div>
-          <form className="dashboard-form" onSubmit={handleAvailability}>
-            <label>Day<select name="dayOfWeek" defaultValue="MONDAY"><option>MONDAY</option><option>TUESDAY</option><option>WEDNESDAY</option><option>THURSDAY</option><option>FRIDAY</option></select></label>
-            <div className="dashboard-form-grid">
-              <label>Start<input name="startTime" type="time" required /></label>
-              <label>End<input name="endTime" type="time" required /></label>
+      <div className="db-content-grid">
+        <div style={{display: 'flex', flexDirection: 'column', gap: '1.5rem'}}>
+          <section className="db-panel">
+            <div className="db-panel-header">
+              <h2>Public Profile</h2>
             </div>
-            <label>Slot duration<input name="slotDurationMinutes" type="number" min="15" defaultValue="60" required /></label>
-            <button type="submit">Add availability</button>
-          </form>
-          <div className="dashboard-pill-list">{availability.length === 0 ? <p>No availability added.</p> : availability.map((rule) => <span key={rule.id}><strong>{rule.dayOfWeek}</strong>{rule.startTime} - {rule.endTime} {rule.active ? "Active" : "Paused"}<button onClick={() => toggleAvailability(rule.id)}>{rule.active ? "Pause" : "Resume"}</button><button onClick={() => deleteAvailability(rule.id)}>Delete</button></span>)}</div>
-        </section>
+            <form className="db-form" onSubmit={handleProfileSave}>
+              <label className="db-label">Professional Summary
+                <textarea className="db-textarea" name="bio" defaultValue={profile?.bio ?? ""} required />
+              </label>
+              <div className="db-form-row">
+                <label className="db-label">City
+                  <input className="db-input" name="city" defaultValue={profile?.city ?? ""} required />
+                </label>
+                <label className="db-label">State
+                  <input className="db-input" name="state" defaultValue={profile?.state ?? ""} required />
+                </label>
+              </div>
+              <div className="db-form-row">
+                <label className="db-label">Years of Experience
+                  <input className="db-input" type="number" name="yearsOfExperience" defaultValue={profile?.yearsOfExperience ?? 0} required />
+                </label>
+                <label className="db-label">Consultation Fee (NGN)
+                  <input className="db-input" type="number" name="consultationFee" defaultValue={profile?.consultationFee ?? 0} required />
+                </label>
+              </div>
+              <label className="db-label">Specialties
+                <select className="db-select" name="specialtyIds" multiple defaultValue={profile?.specialties.map(s => String(s.id)) ?? []}>
+                  {specialties.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+                </select>
+              </label>
+              <button className="db-button db-button-primary" type="submit">Update Profile</button>
+            </form>
+          </section>
 
-        <AppointmentListCard appointments={appointments} activeAppointmentId={activeAppointmentId} onSelect={setActiveAppointmentId} emptyText="No consultations yet." viewer="lawyer" onComplete={completeAppointment} onCancel={cancelAppointment} />
-        <AppointmentChatCard appointmentId={activeAppointmentId} />
-      </section>
-    </DashboardShell>
+          <section className="db-panel">
+            <div className="db-panel-header">
+              <h2>Availability Rules</h2>
+            </div>
+            <form className="db-form" onSubmit={handleAvailability}>
+              <div className="db-form-row">
+                <label className="db-label">Day
+                  <select className="db-select" name="dayOfWeek">
+                    {['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'].map(d => <option key={d}>{d}</option>)}
+                  </select>
+                </label>
+                <label className="db-label">Slot (Mins)
+                  <input className="db-input" type="number" name="slotDurationMinutes" defaultValue="60" />
+                </label>
+              </div>
+              <div className="db-form-row">
+                <label className="db-label">Start Time
+                  <input className="db-input" type="time" name="startTime" required />
+                </label>
+                <label className="db-label">End Time
+                  <input className="db-input" type="time" name="endTime" required />
+                </label>
+              </div>
+              <button className="db-button db-button-outline" type="submit">
+                <PlusCircle size={18} />
+                Add Schedule Rule
+              </button>
+            </form>
+            <div className="db-list" style={{marginTop: '1.5rem'}}>
+              {availability.map(rule => (
+                <div key={rule.id} className="db-list-item">
+                  <div className="db-list-info">
+                    <strong>{rule.dayOfWeek}</strong>
+                    <span>{rule.startTime} - {rule.endTime} ({rule.slotDurationMinutes}m slots)</span>
+                  </div>
+                  <div className="db-list-actions">
+                    <button className="db-button db-button-outline" style={{padding: '0.4rem'}} onClick={() => toggleAvailability(rule.id)}>
+                      {rule.active ? <Pause size={16} /> : <Play size={16} />}
+                    </button>
+                    <button className="db-button db-button-outline" style={{padding: '0.4rem'}} onClick={() => deleteAvailability(rule.id)}>
+                      <Trash2 size={16} color="#e03131" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <AppointmentListCard 
+            appointments={appointments} 
+            activeAppointmentId={activeAppointmentId} 
+            onSelect={setActiveAppointmentId} 
+            emptyText="No consultations booked yet." 
+            viewer="lawyer" 
+            onComplete={completeAppointment} 
+            onCancel={cancelAppointment} 
+          />
+        </div>
+
+        <AppointmentChatCard appointmentId={activeAppointmentId} currentUserId={auth.userId} authToken={auth.token} />
+      </div>
+    </>
   );
 }
 
@@ -966,88 +1383,110 @@ function AdminDashboard({ auth }: { auth: AuthResponse }) {
     setInquiries(inquiryList);
   }
 
-  useEffect(() => {
-    load().catch(() => undefined);
-  }, []);
+  useEffect(() => { load().catch(() => undefined); }, []);
 
-  async function approve(id: number) {
-    await api.approveLawyer(id);
-    await load();
-  }
-
-  async function reject(id: number) {
-    await api.rejectLawyer(id);
-    await load();
-  }
-
-  async function resolveInquiry(id: number) {
-    await api.resolveInquiry(id);
-    await load();
-  }
+  async function approve(id: number) { await api.approveLawyer(id); load(); }
+  async function reject(id: number) { await api.rejectLawyer(id); load(); }
+  async function resolveInquiry(id: number) { await api.resolveInquiry(id); load(); }
 
   return (
-    <DashboardShell auth={auth} title="Platform command center" subtitle="Review approvals, monitor appointments, and keep marketplace operations moving.">
-      <section className="dashboard-metrics">
-        <DashboardMetric label="Pending lawyers" value={summary.pendingLawyers} detail="Need review" />
-        <DashboardMetric label="Approved lawyers" value={summary.approvedLawyers} detail="Visible marketplace profiles" />
-        <DashboardMetric label="Clients" value={summary.totalClients} detail="Registered client accounts" />
-        <DashboardMetric label="Paid payments" value={summary.paidPayments} detail="Completed transactions" />
-        <DashboardMetric label="Open inquiries" value={summary.openInquiries} detail="Contact requests" />
-      </section>
+    <>
+      <header className="db-header">
+        <div className="db-title-area">
+          <h1>Platform Overview</h1>
+          <p>Monitor system health, approve professionals, and handle support inquiries.</p>
+        </div>
+      </header>
 
-      <section className="dashboard-layout admin-dashboard-layout">
-        <section className="dashboard-panel dashboard-panel-primary">
-          <div className="dashboard-panel-header">
-            <div><p className="eyebrow">Approvals</p><h2>Pending lawyer profiles</h2></div>
-            <span>{pendingLawyers.length} pending</span>
-          </div>
-          <div className="admin-approval-list">
-            {pendingLawyers.length === 0 ? <p>No pending approvals.</p> : pendingLawyers.map((lawyer) => (
-              <article key={lawyer.id} className="admin-approval-row">
-                <div><strong>{lawyer.user.fullName}</strong><span>{lawyer.user.email}</span><small>{lawyer.city || "No city"}, {lawyer.state || "No state"}</small></div>
-                <div className="admin-approval-actions">
-                  <button onClick={() => approve(lawyer.id)}>Approve</button>
-                  <button className="button-muted" onClick={() => reject(lawyer.id)}>Reject</button>
+      <div className="db-stats-grid">
+        <div className="db-stat-card">
+          <span className="db-stat-label">Pending Reviews</span>
+          <strong className="db-stat-value">{summary.pendingLawyers}</strong>
+          <span className="db-stat-desc">Lawyers awaiting approval</span>
+        </div>
+        <div className="db-stat-card">
+          <span className="db-stat-label">Active Lawyers</span>
+          <strong className="db-stat-value">{summary.approvedLawyers}</strong>
+          <span className="db-stat-desc">Visible on marketplace</span>
+        </div>
+        <div className="db-stat-card">
+          <span className="db-stat-label">Payments</span>
+          <strong className="db-stat-value">{summary.paidPayments}</strong>
+          <span className="db-stat-desc">Successfully processed</span>
+        </div>
+        <div className="db-stat-card">
+          <span className="db-stat-label">Open Support</span>
+          <strong className="db-stat-value">{summary.openInquiries}</strong>
+          <span className="db-stat-desc">Unresolved inquiries</span>
+        </div>
+      </div>
+
+      <div className="db-content-grid">
+        <div style={{display: 'flex', flexDirection: 'column', gap: '1.5rem'}}>
+          <section className="db-panel">
+            <div className="db-panel-header">
+              <h2>Pending Approvals</h2>
+            </div>
+            <div className="db-list">
+              {pendingLawyers.length === 0 ? <p>No applications to review.</p> : pendingLawyers.map(lawyer => (
+                <div key={lawyer.id} className="db-list-item">
+                  <div className="db-list-info">
+                    <strong>{lawyer.user.fullName}</strong>
+                    <span>{lawyer.user.email} &bull; {lawyer.city}, {lawyer.state}</span>
+                  </div>
+                  <div className="db-list-actions">
+                    <button className="db-button db-button-primary" onClick={() => approve(lawyer.id)}>Approve</button>
+                    <button className="db-button db-button-outline" onClick={() => reject(lawyer.id)}>Reject</button>
+                  </div>
                 </div>
-              </article>
+              ))}
+            </div>
+          </section>
+
+          <section className="db-panel">
+            <div className="db-panel-header">
+              <h2>System Activity</h2>
+            </div>
+            <div className="db-list">
+              <div className="db-list-item">
+                <div className="db-list-info"><strong>Bookings</strong><span>{summary.totalAppointments} total, {summary.confirmedAppointments} confirmed</span></div>
+              </div>
+              <div className="db-list-item">
+                <div className="db-list-info"><strong>Clients</strong><span>{summary.totalClients} registered accounts</span></div>
+              </div>
+              <div className="db-list-item">
+                <div className="db-list-info"><strong>Resolution</strong><span>{summary.completedAppointments} completed sessions</span></div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <section className="db-panel">
+          <div className="db-panel-header">
+            <h2>Support Inbox</h2>
+          </div>
+          <div className="db-list">
+            {inquiries.slice(0, 10).map(i => (
+              <div key={i.id} className="db-list-item" style={{flexDirection: 'column', alignItems: 'flex-start', gap: '0.5rem'}}>
+                <div className="db-list-info" style={{width: '100%'}}>
+                  <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start'}}>
+                    <strong>{i.subject}</strong>
+                    {i.resolved ? <CheckCircle size={16} color="#00b894" /> : <Clock size={16} color="#d6a312" />}
+                  </div>
+                  <span style={{fontSize: '0.8rem'}}>{i.fullName} ({i.email})</span>
+                  <p style={{fontSize: '0.85rem', marginTop: '0.5rem', color: '#2d3436'}}>{i.message}</p>
+                </div>
+                {!i.resolved && (
+                  <button className="db-button db-button-outline" style={{width: '100%', marginTop: '0.5rem'}} onClick={() => resolveInquiry(i.id)}>
+                    Mark Resolved
+                  </button>
+                )}
+              </div>
             ))}
           </div>
         </section>
-
-        <section className="dashboard-panel">
-          <div className="dashboard-panel-header"><div><p className="eyebrow">Operations</p><h2>Platform health</h2></div></div>
-          <div className="dashboard-status-list">
-            <span><strong>Lawyer onboarding</strong>{summary.pendingLawyers > 0 ? "Review required" : "Clear"}</span>
-            <span><strong>Booking activity</strong>{summary.totalAppointments} total, {summary.confirmedAppointments} confirmed</span>
-            <span><strong>Completed consultations</strong>{summary.completedAppointments} completed appointment records</span>
-            <span><strong>Payment activity</strong>{summary.totalPayments} total, {summary.paidPayments} paid</span>
-          </div>
-        </section>
-        <section className="dashboard-panel">
-          <div className="dashboard-panel-header"><div><p className="eyebrow">Inbox</p><h2>Contact inquiries</h2></div><span>{inquiries.filter((item) => !item.resolved).length} open</span></div>
-          <div className="dashboard-status-list">
-            {inquiries.length === 0 ? <p>No inquiries yet.</p> : inquiries.slice(0, 6).map((inquiry) => (
-              <span key={inquiry.id}>
-                <strong>{inquiry.subject}</strong>
-                {inquiry.fullName} - {inquiry.email}
-                <small>{inquiry.message}</small>
-                {!inquiry.resolved ? <button onClick={() => resolveInquiry(inquiry.id)}>Mark resolved</button> : <small>Resolved</small>}
-              </span>
-            ))}
-          </div>
-        </section>
-      </section>
-    </DashboardShell>
-  );
-}
-
-function DashboardMetric({ label, value, detail }: { label: string; value: number | string; detail: string }) {
-  return (
-    <article className="dashboard-metric-card">
-      <span>{label}</span>
-      <strong>{value}</strong>
-      <small>{detail}</small>
-    </article>
+      </div>
+    </>
   );
 }
 
@@ -1069,34 +1508,75 @@ function AppointmentListCard({
   onComplete?: (id: number) => void;
 }) {
   return (
-    <section className="dashboard-panel">
-      <div className="dashboard-panel-header"><div><p className="eyebrow">Appointments</p><h2>{viewer === "client" ? "My consultations" : "Client consultations"}</h2></div><span>{appointments.length} total</span></div>
-      <div className="dashboard-appointment-list">
-        {appointments.length === 0 ? <p>{emptyText}</p> : appointments.map((appointment) => (
-          <article key={appointment.id} className={activeAppointmentId === appointment.id ? "dashboard-appointment is-active" : "dashboard-appointment"}>
-            <button className="dashboard-appointment-main" onClick={() => onSelect(appointment.id)}>
-              <strong>{viewer === "client" ? appointment.lawyerProfile.user.fullName : `Client #${appointment.clientId}`}</strong>
-              <span>{formatDate(appointment.scheduledAt)}</span>
-              <small>{appointment.status} / {appointment.paymentStatus}</small>
-            </button>
-            <div className="dashboard-appointment-actions">
-              {viewer === "lawyer" && appointment.status === "CONFIRMED" && onComplete ? <button onClick={() => onComplete(appointment.id)}>Complete</button> : null}
-              {appointment.status !== "COMPLETED" && appointment.status !== "CANCELLED" && onCancel ? <button className="button-muted" onClick={() => onCancel(appointment.id)}>Cancel</button> : null}
-            </div>
-          </article>
-        ))}
+    <section className="db-panel">
+      <div className="db-panel-header">
+        <h2>{viewer === "client" ? "Consultations" : "Client Bookings"}</h2>
+      </div>
+      <div className="db-table-container">
+        <table className="db-table">
+          <tbody>
+            {appointments.length === 0 ? <tr><td colSpan={3}>{emptyText}</td></tr> : appointments.map(app => (
+              <tr key={app.id} className={activeAppointmentId === app.id ? 'active' : ''}>
+                <td>
+                  <button className="db-table-btn" onClick={() => onSelect(app.id)}>
+                    <strong>{viewer === "client" ? app.lawyerProfile.user.fullName : `Client #${app.clientId}`}</strong>
+                    <span>{formatDate(app.scheduledAt)}</span>
+                  </button>
+                </td>
+                <td>
+                  <span className={`db-badge db-badge-${app.status.toLowerCase()}`}>{app.status}</span>
+                </td>
+                <td style={{textAlign: 'right'}}>
+                  <div className="db-list-actions">
+                    {viewer === "lawyer" && app.status === "CONFIRMED" && onComplete && (
+                      <button className="db-button db-button-primary" style={{padding: '0.4rem 0.8rem'}} onClick={() => onComplete(app.id)}>Complete</button>
+                    )}
+                    {app.status !== "COMPLETED" && app.status !== "CANCELLED" && onCancel && (
+                      <button className="db-button db-button-outline" style={{padding: '0.4rem 0.8rem'}} onClick={() => onCancel(app.id)}>Cancel</button>
+                    )}
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
     </section>
   );
 }
 
-function AppointmentChatCard({ appointmentId }: { appointmentId: number | null }) {
+function AppointmentChatCard({
+  appointmentId,
+  currentUserId,
+  authToken
+}: {
+  appointmentId: number | null;
+  currentUserId: number;
+  authToken: string;
+}) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [error, setError] = useState("");
+  const [connectionState, setConnectionState] = useState<ConnectionState>("offline");
+  const liveConnectionRef = useRef<ReturnType<typeof createAppointmentChatConnection> | null>(null);
+
+  function mergeMessage(nextMessage: ChatMessage) {
+    setMessages((current) => {
+      const existingIndex = current.findIndex((message) => message.id === nextMessage.id);
+      if (existingIndex !== -1) {
+        const updated = [...current];
+        updated[existingIndex] = nextMessage;
+        return updated;
+      }
+      return [...current, nextMessage].sort((left, right) =>
+        new Date(left.sentAt).getTime() - new Date(right.sentAt).getTime()
+      );
+    });
+  }
 
   useEffect(() => {
     if (!appointmentId) {
       setMessages([]);
+      setConnectionState("offline");
       return;
     }
     setError("");
@@ -1105,39 +1585,87 @@ function AppointmentChatCard({ appointmentId }: { appointmentId: number | null }
       .catch((loadError) => setError(loadError instanceof Error ? loadError.message : "Unable to load chat"));
   }, [appointmentId]);
 
+  useEffect(() => {
+    if (!appointmentId) return;
+    const connection = createAppointmentChatConnection({
+      appointmentId,
+      token: authToken,
+      onMessage: mergeMessage,
+      onStateChange: setConnectionState
+    });
+    liveConnectionRef.current = connection;
+    return () => {
+      liveConnectionRef.current = null;
+      connection.disconnect();
+    };
+  }, [appointmentId, authToken]);
+
   async function handleSend(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!appointmentId) return;
     const formData = new FormData(event.currentTarget);
     const body = String(formData.get("body") ?? "").trim();
     if (!body) return;
-    const message = await api.sendChatMessage({ appointmentId, body });
-    setMessages((current) => [...current, message]);
-    event.currentTarget.reset();
+    setError("");
+    try {
+      if (!liveConnectionRef.current) {
+        throw new Error("Live chat is still connecting. Please wait a moment and send again.");
+      }
+      liveConnectionRef.current.send(body);
+      event.currentTarget.reset();
+    } catch (sendError) {
+      try {
+        const message = await api.sendChatMessage({ appointmentId, body });
+        mergeMessage(message);
+        event.currentTarget.reset();
+      } catch (fallbackError) {
+        setError(fallbackError instanceof Error ? fallbackError.message : "Unable to send chat message");
+        return;
+      }
+      setError("Live connection is reconnecting. Message was sent through backup delivery.");
+    }
   }
 
   return (
-    <section className="dashboard-panel dashboard-chat-panel">
-      <div className="dashboard-panel-header"><div><p className="eyebrow">Messages</p><h2>Appointment chat</h2></div></div>
-      {!appointmentId ? <p>Select an appointment to view messages.</p> : null}
-      {appointmentId && error ? <p className="error">{error}</p> : null}
-      {appointmentId && !error ? (
+    <section className="db-panel db-chat-panel">
+      <div className="db-panel-header">
+        <h2>Live Discussion</h2>
+        {appointmentId ? (
+          <span className={`db-badge ${
+            connectionState === "live" ? "db-badge-confirmed" : "db-badge-pending"
+          }`}>
+            {connectionState === "live" ? "LIVE" : connectionState.toUpperCase()}
+          </span>
+        ) : null}
+      </div>
+      {!appointmentId ? (
+        <div style={{flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', opacity: 0.5}}>
+          <MessageCircle size={48} />
+          <p style={{marginTop: '1rem'}}>Select a consultation to start chatting</p>
+        </div>
+      ) : (
         <>
-          <div className="dashboard-chat-list">
-            {messages.length === 0 ? <p>No messages yet.</p> : messages.map((message) => (
-              <div key={message.id} className="dashboard-chat-bubble">
-                <strong>{message.sender.fullName}</strong>
-                <p>{message.body}</p>
-                <span>{formatDate(message.sentAt)}</span>
-              </div>
-            ))}
+          <div className="db-chat-messages">
+            {messages.length === 0 ? <p style={{textAlign: 'center', opacity: 0.5}}>No messages yet. Start the conversation.</p> : messages.map((m) => {
+               const isSentByCurrentUser = m.sender.id === currentUserId;
+               return (
+                <div key={m.id} className={`db-chat-bubble ${isSentByCurrentUser ? 'db-chat-bubble-sent' : 'db-chat-bubble-received'}`}>
+                  <strong>{m.sender.fullName}</strong>
+                  <p>{m.body}</p>
+                  <small>{formatDate(m.sentAt)}</small>
+                </div>
+              );
+            })}
           </div>
-          <form className="dashboard-form" onSubmit={handleSend}>
-            <textarea name="body" placeholder="Send a message about this appointment" required />
-            <button type="submit">Send message</button>
+          <form className="db-form" style={{flexDirection: 'row'}} onSubmit={handleSend}>
+            <input className="db-input" name="body" placeholder="Type your message..." style={{flex: 1}} required autoComplete="off" />
+            <button className="db-button db-button-primary" type="submit">
+              <ArrowRight size={18} />
+            </button>
           </form>
+          {error ? <p style={{marginTop: '0.75rem', color: '#991b1b'}}>{error}</p> : null}
         </>
-      ) : null}
+      )}
     </section>
   );
 }
@@ -1147,6 +1675,7 @@ function formatCurrency(value: number) {
 }
 
 function formatDate(value: string) {
-  return new Date(value).toLocaleString();
+  return new Date(value).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
 }
+
 export default App;

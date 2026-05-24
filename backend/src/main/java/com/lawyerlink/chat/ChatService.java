@@ -7,7 +7,6 @@ import com.lawyerlink.chat.dto.ChatMessageRequest;
 import com.lawyerlink.user.User;
 import com.lawyerlink.user.UserRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -21,14 +20,14 @@ public class ChatService {
     private final AppointmentRepository appointmentRepository;
     private final UserRepository userRepository;
 
-    public List<ChatMessage> messages(Long appointmentId) {
-        verifyAccess(appointmentId);
+    public List<ChatMessage> messages(Long appointmentId, String email) {
+        verifyAccess(appointmentId, email);
         return chatMessageRepository.findByAppointmentIdOrderBySentAtAsc(appointmentId);
     }
 
-    public ChatMessage save(ChatMessageRequest request) {
-        User sender = currentUser();
-        Appointment appointment = verifyAccess(request.appointmentId());
+    public ChatMessage save(ChatMessageRequest request, String email) {
+        User sender = currentUser(email);
+        Appointment appointment = verifyAccess(request.appointmentId(), email);
         if (appointment.getStatus() == AppointmentStatus.PENDING_PAYMENT) {
             throw new IllegalArgumentException("Chat opens only after payment confirmation");
         }
@@ -40,8 +39,8 @@ public class ChatService {
         return chatMessageRepository.save(message);
     }
 
-    private Appointment verifyAccess(Long appointmentId) {
-        User currentUser = currentUser();
+    private Appointment verifyAccess(Long appointmentId, String email) {
+        User currentUser = currentUser(email);
         Appointment appointment = appointmentRepository.findById(appointmentId)
             .orElseThrow(() -> new IllegalArgumentException("Appointment not found"));
         boolean isParticipant = appointment.getClient().getId().equals(currentUser.getId())
@@ -53,8 +52,7 @@ public class ChatService {
         return appointment;
     }
 
-    private User currentUser() {
-        String email = SecurityContextHolder.getContext().getAuthentication().getName();
+    private User currentUser(String email) {
         return userRepository.findByEmail(email).orElseThrow(() -> new IllegalArgumentException("User not found"));
     }
 }

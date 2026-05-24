@@ -2000,6 +2000,24 @@ img {
   background: #f6f4ee;
 }
 
+.client-dashboard-page {
+  background:
+    radial-gradient(circle at top left, rgba(200, 164, 80, 0.12), transparent 28%),
+    linear-gradient(180deg, #f7f4ec 0%, #efe9dc 100%);
+}
+
+.lawyer-dashboard-page {
+  background:
+    radial-gradient(circle at top right, rgba(15, 31, 47, 0.08), transparent 24%),
+    linear-gradient(180deg, #f2f5f7 0%, #e7eef1 100%);
+}
+
+.admin-dashboard-page {
+  background:
+    radial-gradient(circle at top center, rgba(28, 68, 92, 0.14), transparent 22%),
+    linear-gradient(180deg, #eef2f3 0%, #dde5e8 100%);
+}
+
 .dashboard-hero {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -2010,6 +2028,46 @@ img {
   background: linear-gradient(160deg, #1a3040 0%, #0d1b24 50%, #0a1118 100%);
   color: var(--color-light);
   box-shadow: 0 24px 70px rgba(21, 36, 46, 0.16);
+}
+
+.client-dashboard-hero,
+.lawyer-dashboard-hero,
+.admin-dashboard-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2rem;
+  padding: 2.5rem;
+  border-radius: 32px;
+  margin-bottom: 1.5rem;
+  box-shadow: 0 24px 70px rgba(21, 36, 46, 0.14);
+}
+
+.client-dashboard-hero {
+  background: linear-gradient(135deg, #142737 0%, #21455b 58%, #c8a450 100%);
+}
+
+.lawyer-dashboard-hero {
+  background: linear-gradient(135deg, #0f1f2f 0%, #375b73 55%, #8ea8b5 100%);
+}
+
+.admin-dashboard-hero {
+  background: linear-gradient(135deg, #17242e 0%, #2e4758 52%, #617d8c 100%);
+}
+
+.client-dashboard-hero h1,
+.lawyer-dashboard-hero h1,
+.admin-dashboard-hero h1 {
+  color: var(--color-light);
+  font-size: clamp(2rem, 4vw, 3.6rem);
+  line-height: 1.05;
+}
+
+.client-dashboard-hero p:not(.eyebrow),
+.lawyer-dashboard-hero p:not(.eyebrow),
+.admin-dashboard-hero p:not(.eyebrow) {
+  max-width: 700px;
+  color: rgba(255, 255, 255, 0.74);
+  line-height: 1.7;
 }
 
 .dashboard-hero h1 {
@@ -2032,6 +2090,36 @@ img {
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 18px;
   background: rgba(255, 255, 255, 0.08);
+}
+
+.client-dashboard-user-card,
+.lawyer-dashboard-hero-card,
+.admin-dashboard-hero-card {
+  min-width: 260px;
+  display: grid;
+  gap: 0.35rem;
+  align-content: start;
+  padding: 1.15rem 1.25rem;
+  border-radius: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.lawyer-dashboard-hero-card,
+.admin-dashboard-hero-card {
+  color: var(--color-light);
+}
+
+.lawyer-dashboard-hero-card strong,
+.admin-dashboard-hero-card strong {
+  font-family: var(--font-heading);
+}
+
+.lawyer-dashboard-hero-card span,
+.lawyer-dashboard-hero-card small,
+.admin-dashboard-hero-card span,
+.admin-dashboard-hero-card small {
+  color: rgba(255, 255, 255, 0.72);
 }
 
 .dashboard-user-card strong {
@@ -2115,6 +2203,14 @@ img {
   margin-bottom: 1rem;
 }
 
+.dashboard-inline-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  justify-content: flex-end;
+  align-items: center;
+}
+
 .dashboard-panel-header h2 {
   font-size: 1.45rem;
   line-height: 1.2;
@@ -2173,6 +2269,28 @@ img {
   background: var(--color-accent);
   color: var(--color-dark);
   font-weight: 900;
+}
+
+.dashboard-quick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.dashboard-quick-actions button {
+  border: none;
+  border-radius: 999px;
+  padding: 0.8rem 1.1rem;
+  background: #173447;
+  color: var(--color-light);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dashboard-quick-actions button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .admin-approval-actions,
@@ -2298,8 +2416,601 @@ img {
   color: var(--color-text-dark);
 }
 
+/* ================================================================
+   MARKETPLACE REPOSITIONING
+   ================================================================ */
+.marketplace-page {
+  background:
+    radial-gradient(circle at top left, rgba(200, 164, 80, 0.12), transparent 28%),
+    linear-gradient(180deg, #f9f6ef 0%, #f3ede2 46%, #fbfaf7 100%);
+}
+
+.marketplace-hero {
+  min-height: 88vh;
+  padding: 8rem 3.5rem 4rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(300px, 0.72fr);
+  gap: 2rem;
+  align-items: center;
+  background:
+    radial-gradient(circle at top right, rgba(200, 164, 80, 0.18), transparent 28%),
+    linear-gradient(145deg, #10202c 0%, #173447 42%, #214b63 72%, #c8a450 140%);
+  border-radius: 0 0 40px 40px;
+  color: var(--color-light);
+}
+
+.marketplace-pill,
+.marketplace-verified {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.4rem 0.9rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: var(--color-light);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.marketplace-hero h1 {
+  color: var(--color-light);
+  font-size: clamp(2.8rem, 5vw, 5.2rem);
+  line-height: 1.03;
+  max-width: 900px;
+  margin-top: 1rem;
+}
+
+.marketplace-hero-copy p,
+.marketplace-section-heading p,
+.marketplace-proof-card p,
+.marketplace-result-card p,
+.marketplace-testimonial-card blockquote,
+.marketplace-how-grid p,
+.marketplace-empty p,
+.lawyer-profile-panel p,
+.lawyer-proof-grid p,
+.lawyer-booking-note,
+.lawyer-booking-facts span {
+  line-height: 1.75;
+}
+
+.marketplace-hero-copy > p {
+  max-width: 760px;
+  margin: 1.35rem 0 1.8rem;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 1.02rem;
+}
+
+.marketplace-hero-actions,
+.marketplace-card-actions,
+.marketplace-hero-microcopy,
+.marketplace-card-meta,
+.marketplace-tag-row,
+.lawyer-profile-pills,
+.lawyer-booking-steps,
+.lawyer-booking-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+}
+
+.marketplace-secondary-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--color-light);
+  font-weight: 700;
+}
+
+.marketplace-hero-microcopy span,
+.marketplace-card-meta span,
+.lawyer-profile-pills span,
+.lawyer-booking-steps span,
+.lawyer-booking-facts span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.marketplace-hero-microcopy span {
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 0.92rem;
+}
+
+.marketplace-hero-panel {
+  display: grid;
+  gap: 1rem;
+}
+
+.marketplace-live-card,
+.marketplace-proof-quote,
+.marketplace-stat-card,
+.marketplace-proof-card,
+.marketplace-featured-card,
+.marketplace-lawyer-card,
+.marketplace-result-card,
+.marketplace-testimonial-card,
+.marketplace-how-grid article,
+.marketplace-cta-card,
+.lawyer-profile-panel,
+.lawyer-profile-trust-card,
+.lawyer-booking-card {
+  border-radius: 24px;
+  border: 1px solid rgba(231, 223, 207, 0.9);
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 22px 68px rgba(21, 36, 46, 0.08);
+}
+
+.marketplace-live-card,
+.marketplace-proof-quote {
+  padding: 1.4rem;
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.18);
+  color: var(--color-light);
+}
+
+.marketplace-live-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.marketplace-live-list {
+  display: grid;
+  gap: 0.8rem;
+  margin-top: 1rem;
+}
+
+.marketplace-live-list div,
+.marketplace-cta-card div {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.marketplace-proof-quote p {
+  margin: 1rem 0 0.75rem;
+  font-size: 1rem;
+  line-height: 1.8;
+}
+
+.marketplace-stats,
+.marketplace-proof-grid,
+.marketplace-results-grid,
+.marketplace-testimonial-grid,
+.marketplace-how-grid,
+.marketplace-lawyer-grid {
+  display: grid;
+  gap: 1rem;
+  padding: 0 3.5rem;
+}
+
+.marketplace-stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: -2rem;
+}
+
+.marketplace-stat-card,
+.marketplace-proof-card,
+.marketplace-result-card,
+.marketplace-testimonial-card,
+.marketplace-how-grid article {
+  padding: 1.4rem;
+}
+
+.marketplace-stat-card strong,
+.marketplace-featured-fee,
+.lawyer-profile-trust-card strong {
+  font-family: var(--font-heading);
+}
+
+.marketplace-stat-card strong {
+  font-size: 2rem;
+  color: var(--color-accent);
+}
+
+.marketplace-proof-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 1.5rem;
+}
+
+.marketplace-proof-card svg,
+.marketplace-result-card svg {
+  color: var(--color-accent);
+}
+
+.marketplace-proof-card h2,
+.marketplace-result-card h3,
+.marketplace-how-grid h3,
+.marketplace-lawyer-card h3,
+.marketplace-featured-card h3,
+.lawyer-profile-panel h2,
+.lawyer-booking-card h2 {
+  margin: 1rem 0 0.7rem;
+}
+
+.marketplace-funnel-section,
+.marketplace-results-section,
+.marketplace-testimonials-section,
+.marketplace-how-section,
+.marketplace-cta-section {
+  padding: 4.5rem 3.5rem 0;
+}
+
+.marketplace-search-shell {
+  padding: 1.5rem 3.5rem 0;
+}
+
+.marketplace-section-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(260px, 0.75fr);
+  gap: 2rem;
+  align-items: end;
+}
+
+.marketplace-section-heading h2 {
+  font-size: clamp(2rem, 3.6vw, 3.4rem);
+  line-height: 1.08;
+}
+
+.marketplace-search-bar {
+  display: grid;
+  grid-template-columns: 1.4fr repeat(3, minmax(0, 1fr)) auto;
+  gap: 1rem;
+  padding: 1.35rem;
+  border-radius: 28px;
+  background: var(--color-light);
+  border: 1px solid #e7dfcf;
+  box-shadow: 0 22px 68px rgba(21, 36, 46, 0.08);
+}
+
+.marketplace-search-bar label {
+  display: grid;
+  gap: 0.45rem;
+  color: var(--color-dark);
+  font-weight: 800;
+  font-size: 0.84rem;
+}
+
+.marketplace-input-icon {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  border: 1px solid #d9d3c5;
+  border-radius: 16px;
+  padding: 0.85rem 0.95rem;
+  background: #fffdf8;
+}
+
+.marketplace-input-icon input,
+.marketplace-search-bar select,
+.marketplace-search-bar > label > input {
+  width: 100%;
+  border: 1px solid #d9d3c5;
+  border-radius: 16px;
+  padding: 0.85rem 0.95rem;
+  background: #fffdf8;
+  font-family: var(--font-text);
+}
+
+.marketplace-input-icon input {
+  border: none;
+  padding: 0;
+  background: transparent;
+}
+
+.marketplace-input-icon svg {
+  color: var(--color-accent);
+}
+
+.marketplace-search-actions {
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  gap: 0.75rem;
+}
+
+.marketplace-clear-btn {
+  border: none;
+  background: transparent;
+  color: var(--color-accent);
+  font-weight: 800;
+}
+
+.marketplace-status {
+  margin: 1rem 0;
+}
+
+.marketplace-featured-grid {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1fr;
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+
+.marketplace-featured-card,
+.marketplace-lawyer-card {
+  padding: 1.45rem;
+}
+
+.marketplace-featured-card.is-spotlight {
+  background: linear-gradient(155deg, #173447 0%, #214b63 60%, #c8a450 160%);
+  color: var(--color-light);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.marketplace-featured-card.is-spotlight h3,
+.marketplace-featured-card.is-spotlight p,
+.marketplace-featured-card.is-spotlight span {
+  color: var(--color-light);
+}
+
+.marketplace-featured-head,
+.marketplace-lawyer-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.marketplace-lawyer-top {
+  justify-content: flex-start;
+  align-items: center;
+}
+
+.marketplace-lawyer-avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  background: #173447;
+  color: var(--color-light);
+  font-family: var(--font-heading);
+}
+
+.marketplace-tag-row span,
+.lawyer-profile-pills span,
+.lawyer-booking-steps span {
+  padding: 0.55rem 0.8rem;
+  border-radius: 999px;
+  background: #f7f1df;
+  color: var(--color-dark);
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.marketplace-lawyer-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 0;
+  margin-top: 1rem;
+}
+
+.marketplace-lawyer-bio,
+.marketplace-featured-card p {
+  margin: 1rem 0;
+  color: var(--color-text-dark);
+}
+
+.marketplace-featured-card.is-spotlight p {
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.marketplace-card-actions a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 132px;
+  padding: 0.8rem 1rem;
+  border-radius: 999px;
+  font-weight: 800;
+}
+
+.marketplace-card-actions a:first-child {
+  background: #f1eee6;
+  color: var(--color-dark);
+}
+
+.marketplace-card-actions a:last-child {
+  background: var(--color-accent);
+  color: var(--color-dark);
+}
+
+.marketplace-empty {
+  padding: 2rem;
+  margin-top: 1rem;
+  border-radius: 24px;
+  background: #fffdf8;
+  border: 1px dashed #d9d3c5;
+}
+
+.marketplace-results-grid,
+.marketplace-testimonial-grid,
+.marketplace-how-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 1.25rem;
+}
+
+.marketplace-how-grid article span {
+  color: var(--color-accent);
+  font-family: var(--font-heading);
+  font-size: 1.8rem;
+}
+
+.marketplace-testimonial-card strong,
+.lawyer-testimonial-stack strong {
+  display: block;
+  margin-top: 1rem;
+  font-family: var(--font-heading);
+}
+
+.marketplace-testimonial-card span {
+  color: var(--color-text-dark);
+  font-size: 0.9rem;
+}
+
+.marketplace-faq-section {
+  margin-top: 4.5rem;
+}
+
+.marketplace-cta-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 0.75fr);
+  gap: 1.25rem;
+  align-items: center;
+  padding-bottom: 4rem;
+}
+
+.marketplace-cta-card {
+  padding: 1.5rem;
+  display: grid;
+  gap: 1rem;
+}
+
+.lawyer-profile-page {
+  padding: 7rem 3.5rem 4rem;
+  background:
+    radial-gradient(circle at top left, rgba(200, 164, 80, 0.12), transparent 24%),
+    linear-gradient(180deg, #fbfaf7 0%, #f3ede2 100%);
+}
+
+.lawyer-profile-hero,
+.lawyer-profile-layout,
+.lawyer-profile-columns,
+.lawyer-proof-grid {
+  display: grid;
+  gap: 1rem;
+}
+
+.lawyer-profile-hero {
+  grid-template-columns: minmax(0, 1.15fr) minmax(280px, 0.55fr);
+  padding: 2rem;
+  border-radius: 32px;
+  background: linear-gradient(145deg, #10202c 0%, #173447 46%, #214b63 72%, #c8a450 150%);
+  color: var(--color-light);
+  box-shadow: 0 24px 72px rgba(21, 36, 46, 0.16);
+}
+
+.lawyer-profile-hero h1 {
+  color: var(--color-light);
+  font-size: clamp(2.2rem, 4vw, 4.4rem);
+  line-height: 1.04;
+  margin: 1rem 0 0.8rem;
+}
+
+.lawyer-profile-subtitle {
+  color: rgba(255, 255, 255, 0.78);
+  max-width: 760px;
+}
+
+.lawyer-profile-trust-card {
+  padding: 1.5rem;
+  display: grid;
+  gap: 0.7rem;
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: var(--color-light);
+}
+
+.lawyer-profile-layout {
+  grid-template-columns: minmax(0, 1.1fr) minmax(320px, 0.75fr);
+  align-items: start;
+  margin-top: 1.5rem;
+}
+
+.lawyer-profile-content {
+  display: grid;
+  gap: 1rem;
+}
+
+.lawyer-profile-panel,
+.lawyer-booking-card {
+  padding: 1.5rem;
+}
+
+.lawyer-profile-columns,
+.lawyer-proof-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 1.25rem;
+}
+
+.lawyer-proof-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.lawyer-profile-columns ul {
+  display: grid;
+  gap: 0.45rem;
+  padding-left: 1rem;
+}
+
+.lawyer-testimonial-stack {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.lawyer-testimonial-stack blockquote {
+  margin: 0;
+  padding: 1rem;
+  border-radius: 18px;
+  background: #f7f1df;
+  color: var(--color-dark);
+  line-height: 1.75;
+}
+
+.lawyer-booking-sidebar {
+  display: grid;
+  gap: 1rem;
+  position: sticky;
+  top: 2rem;
+}
+
+.lawyer-booking-card.secondary {
+  background: #fffaf0;
+}
+
+.lawyer-booking-card button {
+  width: 100%;
+  border: none;
+  border-radius: 16px;
+  padding: 0.95rem 1rem;
+  background: var(--color-accent);
+  color: var(--color-dark);
+  font-weight: 900;
+}
+
 
 @media (max-width: 1024px) {
+  .marketplace-hero,
+  .marketplace-section-heading,
+  .marketplace-cta-section,
+  .lawyer-profile-hero,
+  .lawyer-profile-layout,
+  .lawyer-proof-grid {
+    grid-template-columns: 1fr;
+  }
+  .marketplace-stats,
+  .marketplace-proof-grid,
+  .marketplace-featured-grid,
+  .marketplace-results-grid,
+  .marketplace-testimonial-grid,
+  .marketplace-how-grid,
+  .marketplace-lawyer-grid,
+  .lawyer-profile-columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .marketplace-search-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .marketplace-search-actions {
+    flex-direction: row;
+    align-items: end;
+  }
   .hero-content {
     grid-template-columns: 1fr 1fr;
     padding: 8rem 2.5rem 0;
@@ -2383,6 +3094,9 @@ img {
   .process-page-grid,
   .testimonial-page-grid,
   .dashboard-hero,
+  .client-dashboard-hero,
+  .lawyer-dashboard-hero,
+  .admin-dashboard-hero,
   .dashboard-layout,
   .lawyer-dashboard-layout,
   .admin-dashboard-layout {
@@ -2394,6 +3108,55 @@ img {
 }
 
 @media (max-width: 768px) {
+  .marketplace-hero,
+  .marketplace-funnel-section,
+  .marketplace-search-shell,
+  .marketplace-results-section,
+  .marketplace-testimonials-section,
+  .marketplace-how-section,
+  .marketplace-cta-section,
+  .lawyer-profile-page {
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+  }
+  .marketplace-hero {
+    padding-top: 6.5rem;
+    border-radius: 0 0 24px 24px;
+  }
+  .marketplace-stats,
+  .marketplace-proof-grid,
+  .marketplace-results-grid,
+  .marketplace-testimonial-grid,
+  .marketplace-how-grid,
+  .marketplace-lawyer-grid,
+  .marketplace-featured-grid,
+  .lawyer-profile-columns,
+  .lawyer-proof-grid {
+    grid-template-columns: 1fr;
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+  }
+  .marketplace-search-bar {
+    grid-template-columns: 1fr;
+    border-radius: 22px;
+  }
+  .marketplace-section-heading {
+    grid-template-columns: 1fr;
+  }
+  .marketplace-hero-actions,
+  .marketplace-card-actions,
+  .marketplace-search-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .lawyer-profile-hero,
+  .lawyer-profile-panel,
+  .lawyer-booking-card {
+    padding: 1.3rem;
+  }
+  .lawyer-booking-sidebar {
+    position: static;
+  }
   .nav-links { display: none; }
   .hero {
     height: auto;
@@ -2490,6 +3253,11 @@ img {
     padding: 6rem 1rem 3rem;
   }
   .dashboard-hero {
+    padding: 1.25rem;
+  }
+  .client-dashboard-hero,
+  .lawyer-dashboard-hero,
+  .admin-dashboard-hero {
     padding: 1.25rem;
   }
   .dashboard-metrics,

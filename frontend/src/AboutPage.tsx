@@ -31,7 +31,7 @@ export function AboutPage() {
     <main className="about-page-content">
       <section className="about-page-hero">
         <div className="about-page-hero-copy">
-          <div className="section-label">ABOUT ROBERT LEGAL</div>
+          <div className="section-label">ABOUT LAWYER LINK</div>
           <h1>Practical legal guidance with calm, focused advocacy.</h1>
           <p>
             We help individuals and businesses make clear legal decisions, protect their interests, and move through
@@ -40,7 +40,7 @@ export function AboutPage() {
           <div className="about-page-actions">
             <Link to="/auth" className="gold-btn">
               Book A Consultation
-              <span className="arrow-circle">↗</span>
+              <span className="arrow-circle">&#8599;</span>
             </Link>
             <Link to="/" className="about-secondary-link">Back to home</Link>
           </div>
@@ -105,15 +105,15 @@ export function AboutPage() {
 
       <section className="about-founder-section">
         <div className="about-founder-image">
-          <img src="/images/hero_lawyer.png" alt="Robert" />
+          <img src="/images/hero_lawyer.png" alt="Lawyer Link founder" />
         </div>
         <div className="about-founder-copy">
           <div className="section-label">THE FOUNDER</div>
-          <h2>Meet Robert Advocacy</h2>
+          <h2>Meet the Lawyer Link team</h2>
           <p>
-            Robert brings a steady, detail-led approach to legal work. The practice was built around simple client
-            communication, careful case preparation, and a professional standard that does not depend on the size of the
-            matter.
+            The Lawyer Link team brings a steady, detail-led approach to legal work. The practice is built around
+            simple client communication, careful case preparation, and a professional standard that does not depend on
+            the size of the matter.
           </p>
           <div className="about-check-list">
             <span><Award size={18} /> Top rated attorney recognition</span>
@@ -140,12 +140,12 @@ export function AboutPage() {
         <p>Start with a consultation so we can understand the issue and recommend the next practical step.</p>
         <Link to="/auth" className="gold-btn">
           Book A Consultation
-          <span className="arrow-circle">↗</span>
+          <span className="arrow-circle">&#8599;</span>
         </Link>
       </section>
 
       <footer className="site-footer">
-        <p>© 2025 Robert Legal. All rights reserved.</p>
+        <p>&copy; 2025 Lawyer Link. All rights reserved.</p>
         <p>Designed with precision. Built for justice.</p>
       </footer>
     </main>

@@ -7,6 +7,7 @@ spring:
   jpa:
     hibernate:
       ddl-auto: update
+    open-in-view: false
     show-sql: false
   h2:
     console:
@@ -33,6 +34,10 @@ app:
     provider: ${EMAIL_PROVIDER:log}
     from: ${EMAIL_FROM:Lawyer Link <onboarding@resend.dev>}
     resend-api-key: ${RESEND_API_KEY:}
+  bootstrap:
+    seed-default-admin: ${SEED_DEFAULT_ADMIN:true}
+    default-admin-email: ${DEFAULT_ADMIN_EMAIL:admin@lawyerlink.com}
+    default-admin-password: ${DEFAULT_ADMIN_PASSWORD:Admin123!}
 
 logging:
   level:

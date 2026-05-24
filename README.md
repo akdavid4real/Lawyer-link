@@ -24,6 +24,15 @@ Seeded admin credentials:
 - email: `admin@lawyerlink.com`
 - password: `Admin123!`
 
+Seeded demo credentials:
+
+- lawyer: `lawyer@lawyerlink.com` / `Lawyer123!`
+- client: `client@lawyerlink.com` / `Client123!`
+
+Demo note:
+
+- a demo lawyer profile is pre-approved with active Monday and Wednesday availability, so the marketplace and booking flow are usable immediately after startup
+
 ## Frontend run
 
 1. Open `frontend/`
